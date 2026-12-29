@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Adaptive.Engine;
 
@@ -41,7 +42,7 @@ public sealed class JsonDocumentStore<TDocument>
 	/// <param name="path">The document, with its extension. Decided by the app, never taken from a request.</param>
 	/// <param name="whenThereIsNoFile">The document of a first run, or of a file that cannot be parsed.</param>
 	/// <param name="logger">Where a refusal or a failure is reported.</param>
-	/// <param name="options">Serialiser options; the note options where left out.</param>
+	/// <param name="options">Serialiser options; the note options where left out, with empty values written.</param>
 	/// <param name="refuse">Answers why a document may not be written, or <c>null</c> to accept it.</param>
 	public JsonDocumentStore(
 		string path,
@@ -52,7 +53,8 @@ public sealed class JsonDocumentStore<TDocument>
 	{
 		_whenThereIsNoFile = whenThereIsNoFile ?? throw new ArgumentNullException(nameof(whenThereIsNoFile));
 		_logger = logger ?? throw new ArgumentNullException(nameof(logger));
-		_options = options ?? JsonNoteFile.CreateSerializerOptions();
+		// An empty value left out of the file would be read back as the default a person had removed.
+		_options = options ?? new JsonSerializerOptions(JsonNoteFile.CreateSerializerOptions()) { DefaultIgnoreCondition = JsonIgnoreCondition.Never };
 		_refuse = refuse;
 		_file = new JsonNoteFile(path, Path.GetExtension(path), logger);
 	}

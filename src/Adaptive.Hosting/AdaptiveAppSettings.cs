@@ -14,7 +14,7 @@ public sealed record AdaptiveAppSettings
 
 	public WhoMayChange WhoMayChange { get; init; } = WhoMayChange.Administrators;
 
-	/// <summary>The port the manifest names as <c>ingress_port</c>.</summary>
+	/// <summary>The port the manifest names as <c>ingress_port</c>. Outside the Supervisor a configured address goes before it.</summary>
 	public int IngressPort { get; init; } = WayIn.DefaultIngressPort;
 
 	/// <summary>Where the keys behind open pages are kept. It has to survive an update.</summary>

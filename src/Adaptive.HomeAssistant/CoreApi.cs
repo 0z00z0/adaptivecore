@@ -20,7 +20,7 @@ public enum ActionOutcome
 
 /// <summary>What the app asks of Home Assistant, over the one connection the Supervisor proxies.</summary>
 /// <remarks>
-///     No user and no long-lived token exist anywhere. An action goes over the open websocket, which carries
+///     No user and no long-lived token exist, but for a run outside the Supervisor. An action goes over the open websocket, which carries
 ///     back the reason it failed. An unknown action is reported once and then counted without a line, because a
 ///     house running an older integration would otherwise fill its log.
 /// </remarks>
@@ -39,6 +39,9 @@ public sealed class CoreApi
 
 	/// <summary>The token the Supervisor puts in the app's environment, or <c>null</c> where the app is not under one.</summary>
 	public static string? SupervisorToken() => Environment.GetEnvironmentVariable("SUPERVISOR_TOKEN");
+
+	/// <summary>Whether the Supervisor started the app, which its token in the environment tells.</summary>
+	public static bool IsUnderTheSupervisor() => SupervisorToken() is { Length: > 0 };
 
 	/// <summary>The household's IANA zone id, as the Supervisor puts it in the container, or <c>null</c> where none is set.</summary>
 	/// <remarks>

@@ -17,6 +17,7 @@
 	[Parameter]
 	public RenderFragment? ChildContent { get; set; }
 
+	private readonly ReaderCulture _reader = new();
 	private IPageClock? _listening;
 
 	/// <inheritdoc/>
@@ -35,7 +36,7 @@
 
 	// The model raises the beat on the render thread already; InvokeAsync keeps that true for any design that
 	// hands the region a clock of its own.
-	private void Redraw() => _ = InvokeAsync(StateHasChanged);
+	private void Redraw() => _ = InvokeAsync(() => _reader.Run(StateHasChanged));
 
 	private void Unsubscribe()
 	{

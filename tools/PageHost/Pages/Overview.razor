@@ -13,7 +13,7 @@
 		<Tile Name="Item A" Address="item/example" Big="21.5 °C" BigNote="set" Second="20.9 °C" SecondNote="now" Colour="#f5a623" Level="0.8"
 			  Line="Warming by 0.4 °C an hour" Graph="@Two(24)">
 			<Chip>
-				<Adaptive.UI.Chip Kind="st-auto" Word="Auto" />
+				<Adaptive.UI.Chip Kind="auto" Word="Auto" />
 			</Chip>
 		</Tile>
 		<Tile Name="Item B" Address="item/example" Big="On" Second="40 %" Header="TileHeader.OneLine" Graph="@One(1)" />
@@ -26,7 +26,7 @@
 </Tiles>
 
 <StatusCard Name="Item A" LampStyle="--lampc:#f5a623;--lvl:0.8" Big="21.5 °C" BigSub="set">
-	<StateChip><Chip Kind="st-auto" Word="Auto" /></StateChip>
+	<StateChip><Chip Kind="auto" Word="Auto" /></StateChip>
 	<ChildContent><p class="lede">A line of the app's own.</p></ChildContent>
 </StatusCard>
 
@@ -84,7 +84,7 @@
 					MadeUpData.Stretch(_now, -2 * scale, -1 * scale, TimelineKind.Hand)
 				],
 				[new(_now.AddHours(-3 * scale), "Refused"), new(_now.AddHours(scale), "Next change")],
-				ChipKind: "st-auto", ChipWord: "Auto"),
+				ChipKind: "auto", ChipWord: "Auto"),
 			new("b", "Item B", "item/example", [MadeUpData.Stretch(_now, -3 * scale, 0, TimelineKind.Held, "#2f9e6e", "Held")], Warns: true)
 		]),
 		new("Upper floor",

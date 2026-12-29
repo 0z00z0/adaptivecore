@@ -69,12 +69,16 @@
 	</div>
 </Fold>
 
+<Fold Id="long" Title="EntityListPicker, LabelPicker" Summary="light.example_1, light.example_with_a_long_name_that_wraps" Count="2">
+	<p>light.example_1</p>
+</Fold>
+
 <Pair Name="Pair" Word="@(_pair == 0 ? "1" : "0")" WordKind="@(_pair == 0 ? "on" : "off")" Options="@(["1", "0"])" Current="_pair" OnSelect="index => _pair = index">
 	<Help>light.example_1</Help>
 </Pair>
 
 <p>
-	<Chip Kind="st-auto" Word="Chip 1" /> <Chip Kind="st-hand" Word="Chip 2" /> <Chip Kind="st-idle" Word="Chip 3" Bare="true" />
+	<Chip Kind="auto" Word="Chip 1" /> <Chip Kind="hand" Word="Chip 2" /> <Chip Kind="idle" Word="Chip 3" Bare="true" />
 	<Bang Kind="bad" Title="light.example_2" />
 </p>
 
