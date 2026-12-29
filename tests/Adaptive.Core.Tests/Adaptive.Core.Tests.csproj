@@ -14,6 +14,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Adaptive.Hosting\Adaptive.Hosting.csproj" />
+		<ProjectReference Include="..\..\src\Adaptive.UI\Adaptive.UI.csproj" />
 		<ProjectReference Include="..\..\tools\Adaptive.Copy\Adaptive.Copy.csproj" />
 	</ItemGroup>
 
