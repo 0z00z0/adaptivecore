@@ -1,0 +1,38 @@
+@namespace Adaptive.Card
+@inject IStringLocalizer<CardStrings> Words
+@inject DashboardCardSettings Card
+@* What a card page holds. The app writes the page and hands in the four values of its address. *@
+
+<HeadContent><style>html, body { min-height: 0; background: transparent; }</style></HeadContent>
+
+@if (Missing)
+{
+	<p class="item-card-missing">@Words["CardItemMissing"]</p>
+}
+else
+{
+	@ChildContent(new CardOptions(
+		GraphSpan.From(HoursBack, HoursAhead, Setpoints, Card.MostBack, Card.MostAhead),
+		string.Equals(Layout, "two_lines", StringComparison.Ordinal) ? TileHeader.TwoLines : TileHeader.OneLine))
+}
+
+@code {
+	[Parameter]
+	public string? HoursBack { get; set; }
+
+	[Parameter]
+	public string? HoursAhead { get; set; }
+
+	[Parameter]
+	public string? Setpoints { get; set; }
+
+	[Parameter]
+	public string? Layout { get; set; }
+
+	/// <summary>The app has no item of the address's id.</summary>
+	[Parameter]
+	public bool Missing { get; set; }
+
+	[Parameter, EditorRequired]
+	public RenderFragment<CardOptions> ChildContent { get; set; } = default!;
+}

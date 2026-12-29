@@ -1,4 +1,4 @@
-namespace Adaptive.Engine;
+namespace Adaptive.Storage;
 
 /// <summary>When a store's file is written.</summary>
 public enum StateWritePolicy

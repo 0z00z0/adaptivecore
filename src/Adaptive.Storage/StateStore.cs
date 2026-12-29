@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Adaptive.Engine;
+namespace Adaptive.Storage;
 
 /// <summary>One declared state file: reads it once with the declaration's rules, and writes it under its own lock.</summary>
 /// <remarks>

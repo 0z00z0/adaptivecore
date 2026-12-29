@@ -1,7 +1,5 @@
 using System.Text.Json;
 
-using Adaptive.Engine;
-
 using NetDaemon.HassModel;
 
 namespace Adaptive.HomeAssistant;

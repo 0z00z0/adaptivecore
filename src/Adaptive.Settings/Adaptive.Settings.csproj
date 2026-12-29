@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Adaptive.Controls\Adaptive.Controls.csproj" />
+		<ProjectReference Include="..\Adaptive.Pages\Adaptive.Pages.csproj" />
+	</ItemGroup>
+
+</Project>

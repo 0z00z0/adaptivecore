@@ -2,9 +2,6 @@ using System.Globalization;
 using System.Reactive.Concurrency;
 using System.Text.Json;
 
-using Adaptive.Engine;
-using Adaptive.HomeAssistant;
-
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
@@ -168,7 +165,7 @@ public static class AdaptiveAppExtensions
 		public Task StartAsync(CancellationToken cancellationToken)
 		{
 			// By name: the frame is in a project that builds on this one, and an app without it needs no menu.
-			if (Type.GetType("Adaptive.UI.AdaptiveMenu, Adaptive.UI") is { } menu && services.GetService(menu) is null)
+			if (Type.GetType("Adaptive.Pages.AdaptiveMenu, Adaptive.Pages") is { } menu && services.GetService(menu) is null)
 				throw new InvalidOperationException(
 					"No AdaptiveMenu is registered. Register one with services.AddSingleton(new AdaptiveMenu(icon, items)).");
 

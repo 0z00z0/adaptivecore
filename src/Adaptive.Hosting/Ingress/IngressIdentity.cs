@@ -1,6 +1,5 @@
 using System.Security.Claims;
 
-
 namespace Adaptive.Hosting;
 
 /// <summary>The three headers Home Assistant's ingress names the signed-in person in.</summary>

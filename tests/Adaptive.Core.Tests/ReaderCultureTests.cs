@@ -1,7 +1,7 @@
 using System.Globalization;
 
 using Adaptive.HomeAssistant;
-using Adaptive.UI;
+using Adaptive.Pages;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;

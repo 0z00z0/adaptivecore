@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="NavLabel" xml:space="preserve">
+		<value>Pages</value>
+	</data>
+	<data name="GiveFeedback" xml:space="preserve">
+		<value>Give feedback</value>
+	</data>
+	<data name="NotFound" xml:space="preserve">
+		<value>Not found</value>
+	</data>
+	<data name="NotFoundBody" xml:space="preserve">
+		<value>There is no page at this address.</value>
+	</data>
+	<data name="SectionsLabel" xml:space="preserve">
+		<value>Settings sections</value>
+	</data>
+	<data name="SettingsTabsLabel" xml:space="preserve">
+		<value>Settings</value>
+	</data>
+	<data name="Waiting" xml:space="preserve">
+		<value>Waiting</value>
+	</data>
+	<data name="WaitingForHomeAssistant" xml:space="preserve">
+		<value>Waiting for Home Assistant</value>
+	</data>
+	<data name="WaitingHelp" xml:space="preserve">
+		<value>The app cannot reach Home Assistant. This message disappears when it can.</value>
+	</data>
+	<data name="HomeAssistantIsStarting" xml:space="preserve">
+		<value>Home Assistant is starting</value>
+	</data>
+	<data name="StartingHelp" xml:space="preserve">
+		<value>Home Assistant has not finished starting. This message disappears when it has.</value>
+	</data>
+	<data name="ByTheApp" xml:space="preserve">
+		<value>By {0}</value>
+	</data>
+	<data name="ByPerson" xml:space="preserve">
+		<value>By {0}</value>
+	</data>
+	<data name="ByAUser" xml:space="preserve">
+		<value>By a Home Assistant user</value>
+	</data>
+	<data name="ByAutomation" xml:space="preserve">
+		<value>By automation: {0}</value>
+	</data>
+	<data name="ByAnAutomation" xml:space="preserve">
+		<value>By an automation or another app</value>
+	</data>
+	<data name="ByTheDevice" xml:space="preserve">
+		<value>On the device, or unknown source</value>
+	</data>
+</root>

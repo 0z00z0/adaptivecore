@@ -1,7 +1,5 @@
 using System.Reactive.Linq;
 
-using Adaptive.Engine;
-
 using NetDaemon.HassModel;
 
 namespace Adaptive.HomeAssistant;

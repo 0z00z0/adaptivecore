@@ -2,8 +2,6 @@ using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Text.Json;
 
-using Adaptive.Engine;
-
 using NetDaemon.HassModel;
 
 namespace Adaptive.HomeAssistant;

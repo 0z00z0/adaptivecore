@@ -1,0 +1,47 @@
+<Project>
+
+	<!-- For this repository's own build, so it is not part of a copy. -->
+	<PropertyGroup>
+		<!-- Otherwise a project reaches, unnamed, whatever its references reference. -->
+		<DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+	</PropertyGroup>
+
+	<!-- What each sub-library may reference. A new project is added here before it builds. -->
+	<ItemGroup>
+		<SubLibrary Include="Adaptive.Languages" MayReference="" />
+		<SubLibrary Include="Adaptive.Storage" MayReference="" />
+		<SubLibrary Include="Adaptive.Logging" MayReference="Adaptive.Languages" />
+		<SubLibrary Include="Adaptive.HomeAssistant" MayReference="Adaptive.Languages" />
+		<SubLibrary Include="Adaptive.Notices" MayReference="Adaptive.Languages Adaptive.Storage Adaptive.HomeAssistant" />
+		<SubLibrary Include="Adaptive.Hosting" MayReference="Adaptive.Languages Adaptive.Storage Adaptive.Logging Adaptive.HomeAssistant Adaptive.Notices" />
+		<SubLibrary Include="Adaptive.TestHost" MayReference="Adaptive.Languages Adaptive.HomeAssistant Adaptive.Hosting" />
+		<SubLibrary Include="Adaptive.Controls" MayReference="Adaptive.Languages" />
+		<SubLibrary Include="Adaptive.Pages" MayReference="Adaptive.Languages Adaptive.HomeAssistant Adaptive.Hosting Adaptive.Controls" />
+		<SubLibrary Include="Adaptive.Settings" MayReference="Adaptive.Languages Adaptive.Storage Adaptive.Logging Adaptive.Controls Adaptive.Pages" />
+		<SubLibrary Include="Adaptive.Activity" MayReference="Adaptive.Languages Adaptive.Storage Adaptive.HomeAssistant Adaptive.Controls Adaptive.Pages" />
+		<SubLibrary Include="Adaptive.Overview" MayReference="Adaptive.Languages Adaptive.HomeAssistant Adaptive.Controls Adaptive.Pages Adaptive.Activity" />
+		<SubLibrary Include="Adaptive.Card" MayReference="Adaptive.Languages Adaptive.HomeAssistant Adaptive.Hosting Adaptive.Controls Adaptive.Pages Adaptive.Overview" />
+	</ItemGroup>
+
+	<Target Name="KeepTheSubLibrariesApart" BeforeTargets="ResolveProjectReferences">
+		<ItemGroup>
+			<_ThisSubLibrary Include="@(SubLibrary)" Condition="'%(Identity)' == '$(MSBuildProjectName)'" />
+			<_Referenced Include="@(ProjectReference->'%(Filename)')" />
+		</ItemGroup>
+
+		<Error Condition="'@(_ThisSubLibrary)' == ''"
+			   Text="$(MSBuildProjectName) has no list in src/Directory.Build.targets of what it may reference." />
+
+		<PropertyGroup>
+			<_MayReference> @(_ThisSubLibrary->'%(MayReference)') </_MayReference>
+		</PropertyGroup>
+
+		<ItemGroup>
+			<_NotAllowed Include="@(_Referenced)" Condition="!$(_MayReference.Contains(' %(Identity) '))" />
+		</ItemGroup>
+
+		<Error Condition="'@(_NotAllowed)' != ''"
+			   Text="$(MSBuildProjectName) may not reference @(_NotAllowed, ', '). See src/Directory.Build.targets." />
+	</Target>
+
+</Project>

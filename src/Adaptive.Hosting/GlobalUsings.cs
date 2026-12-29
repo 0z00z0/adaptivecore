@@ -4,3 +4,7 @@ global using Microsoft.AspNetCore.Http;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Logging;
+global using Adaptive.Languages;
+global using Adaptive.Storage;
+global using Adaptive.Logging;
+global using Adaptive.HomeAssistant;

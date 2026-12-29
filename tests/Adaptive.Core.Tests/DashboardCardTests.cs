@@ -1,8 +1,8 @@
 using System.Text.Json;
 
+using Adaptive.Card;
 using Adaptive.HomeAssistant;
 using Adaptive.Hosting;
-using Adaptive.UI;
 
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -81,5 +81,5 @@ public sealed class DashboardCardTests
 			ItemLabel = () => "Item",
 			Items = _ => []
 		},
-		new StringLocalizer<UiStrings>(new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)));
+		new StringLocalizer<CardStrings>(new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)));
 }

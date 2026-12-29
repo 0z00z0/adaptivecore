@@ -1,0 +1,12 @@
+@namespace Adaptive.Pages
+@inject AdaptiveAppSettings App
+<script src="@($"_content/Adaptive.Controls/preset-slider.js?v={AppVersion.Token}")"></script>
+<script src="_framework/blazor.web.js"></script>
+<script src="@($"_content/Adaptive.Pages/adaptive-frame.js?v={AppVersion.Token}")" data-slug="@App.Slug"></script>
+@ChildContent
+
+@code {
+	/// <summary>The app's own scripts, after Blazor's.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+}

@@ -1,7 +1,7 @@
 using System.Reactive.Concurrency;
 using System.Text.Json;
 
-namespace Adaptive.Engine;
+namespace Adaptive.Storage;
 
 /// <summary>Where every engine-owned state file is declared, flushed and reported.</summary>
 /// <remarks>

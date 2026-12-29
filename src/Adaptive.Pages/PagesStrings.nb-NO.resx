@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="NavLabel" xml:space="preserve">
+		<value>Sider</value>
+	</data>
+	<data name="GiveFeedback" xml:space="preserve">
+		<value>Gi tilbakemelding</value>
+	</data>
+	<data name="NotFound" xml:space="preserve">
+		<value>Finnes ikke</value>
+	</data>
+	<data name="NotFoundBody" xml:space="preserve">
+		<value>Det er ingen side på denne adressen.</value>
+	</data>
+	<data name="SectionsLabel" xml:space="preserve">
+		<value>Deler av innstillingene</value>
+	</data>
+	<data name="SettingsTabsLabel" xml:space="preserve">
+		<value>Innstillinger</value>
+	</data>
+	<data name="Waiting" xml:space="preserve">
+		<value>Venter</value>
+	</data>
+	<data name="WaitingForHomeAssistant" xml:space="preserve">
+		<value>Venter på Home Assistant</value>
+	</data>
+	<data name="WaitingHelp" xml:space="preserve">
+		<value>Appen når ikke Home Assistant. Meldingen forsvinner når den gjør det.</value>
+	</data>
+	<data name="HomeAssistantIsStarting" xml:space="preserve">
+		<value>Home Assistant starter</value>
+	</data>
+	<data name="StartingHelp" xml:space="preserve">
+		<value>Home Assistant er ikke ferdig startet. Meldingen forsvinner når den er det.</value>
+	</data>
+	<data name="ByTheApp" xml:space="preserve">
+		<value>Av {0}</value>
+	</data>
+	<data name="ByPerson" xml:space="preserve">
+		<value>Av {0}</value>
+	</data>
+	<data name="ByAUser" xml:space="preserve">
+		<value>Av en bruker i Home Assistant</value>
+	</data>
+	<data name="ByAutomation" xml:space="preserve">
+		<value>Av automasjonen {0}</value>
+	</data>
+	<data name="ByAnAutomation" xml:space="preserve">
+		<value>Av en automasjon eller en annen app</value>
+	</data>
+	<data name="ByTheDevice" xml:space="preserve">
+		<value>På enheten, eller ukjent kilde</value>
+	</data>
+</root>

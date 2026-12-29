@@ -1,5 +1,5 @@
+using Adaptive.Controls;
 using Adaptive.Hosting;
-using Adaptive.UI;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;

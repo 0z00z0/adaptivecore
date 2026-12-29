@@ -1,4 +1,3 @@
-
 namespace Adaptive.Hosting;
 
 /// <summary>The address the pages declare as their base, taken from Home Assistant's ingress header.</summary>

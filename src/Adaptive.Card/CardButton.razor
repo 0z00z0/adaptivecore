@@ -1,0 +1,62 @@
+@namespace Adaptive.Card
+@inject IStringLocalizer<CardStrings> Words
+@inject CardInstaller Installer
+@inject DashboardCardSettings Card
+@* Adds the app's card to Home Assistant, or takes it away. It creates nothing on its own. *@
+
+<section class="glass">
+	<h2 class="sec-h">
+		<span class="info-line">@Words["DashboardCard"]
+			<Info Label="@Words["DashboardCard"]">@Words["CardHelp", Card.Name()]</Info>
+		</span>
+	</h2>
+
+	<p class="lede">@Said</p>
+
+	<SettingsOnly>
+		<button type="button" class="btn" disabled="@(_busy || Installer.State is CardState.Unknown or CardState.Unavailable)" @onclick="Press">
+			@(Installer.State == CardState.Added ? Words["CardRemove"] : Words["CardAdd"])
+		</button>
+	</SettingsOnly>
+
+	@if (_failed && Installer.State != CardState.Unavailable)
+	{
+		<p class="notice bad">@Words["CardFailed"]</p>
+	}
+</section>
+
+@code {
+	[CascadingParameter]
+	private Task<AuthenticationState>? Account { get; set; }
+
+	private bool _busy;
+	private bool _failed;
+
+	private LocalizedString Said => Installer.State switch
+	{
+		CardState.NotAdded => Words["CardNotAdded"],
+		CardState.Added => Words["CardAdded"],
+		CardState.Unavailable => Words["CardUnavailable"],
+		_ => Words["Waiting"]
+	};
+
+	protected override Task OnInitializedAsync() => Installer.RefreshAsync();
+
+	private async Task Press()
+	{
+		// Hiding the button is not a check.
+		if (_busy || Account is null || !SettingsAccess.IsGranted((await Account).User))
+			return;
+
+		_busy = true;
+
+		try
+		{
+			_failed = !(Installer.State == CardState.Added ? await Installer.RemoveAsync() : await Installer.AddAsync());
+		}
+		finally
+		{
+			_busy = false;
+		}
+	}
+}
