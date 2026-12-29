@@ -1,0 +1,13 @@
+[Bb]in/
+[Oo]bj/
+artifacts/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/

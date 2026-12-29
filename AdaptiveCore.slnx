@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Adaptive.Extensions/Adaptive.Extensions.csproj" />
+    <Project Path="src/Adaptive.HomeAssistant/Adaptive.HomeAssistant.csproj" />
+    <Project Path="src/Adaptive.Hosting/Adaptive.Hosting.csproj" />
+    <Project Path="src/Adaptive.Storage/Adaptive.Storage.csproj" />
+    <Project Path="src/Adaptive.TestHost/Adaptive.TestHost.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Adaptive.Copy/Adaptive.Copy.csproj" />
+    <Project Path="tools/PageHost/PageHost.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Adaptive.Core.Tests/Adaptive.Core.Tests.csproj" />
+  </Folder>
+</Solution>
