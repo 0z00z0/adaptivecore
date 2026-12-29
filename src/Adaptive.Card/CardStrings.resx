@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="Waiting" xml:space="preserve">
+		<value>Waiting</value>
+	</data>
+	<data name="DashboardCard" xml:space="preserve">
+		<value>Dashboard card</value>
+	</data>
+	<data name="CardNotAdded" xml:space="preserve">
+		<value>Not added</value>
+	</data>
+	<data name="CardAdded" xml:space="preserve">
+		<value>Added</value>
+	</data>
+	<data name="CardUnavailable" xml:space="preserve">
+		<value>Home Assistant keeps its dashboard resources in a file, so the card cannot be added from here.</value>
+	</data>
+	<data name="CardAdd" xml:space="preserve">
+		<value>Add to Home Assistant</value>
+	</data>
+	<data name="CardRemove" xml:space="preserve">
+		<value>Remove from Home Assistant</value>
+	</data>
+	<data name="CardFailed" xml:space="preserve">
+		<value>Home Assistant did not accept the change.</value>
+	</data>
+	<data name="CardHelp" xml:space="preserve">
+		<value>Makes the card available on every dashboard. Reload the dashboard, edit it, add a card and search for {0}.</value>
+	</data>
+	<data name="CardHoursBack" xml:space="preserve">
+		<value>Hours back</value>
+	</data>
+	<data name="CardHoursAhead" xml:space="preserve">
+		<value>Hours ahead</value>
+	</data>
+	<data name="CardMarks" xml:space="preserve">
+		<value>Show the changes in the plan</value>
+	</data>
+	<data name="CardHeading" xml:space="preserve">
+		<value>Heading</value>
+	</data>
+	<data name="CardOneLine" xml:space="preserve">
+		<value>One line</value>
+	</data>
+	<data name="CardTwoLines" xml:space="preserve">
+		<value>Two lines</value>
+	</data>
+	<data name="CardChoose" xml:space="preserve">
+		<value>Choose what the card shows</value>
+	</data>
+	<data name="CardItemMissing" xml:space="preserve">
+		<value>Not found in the app</value>
+	</data>
+	<data name="CardAppNotRunning" xml:space="preserve">
+		<value>The app is not running</value>
+	</data>
+	<data name="CardAppCannotOpen" xml:space="preserve">
+		<value>The app cannot be opened</value>
+	</data>
+</root>

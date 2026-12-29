@@ -1,7 +1,5 @@
 using System.Text.Json;
 
-using Adaptive.Engine;
-
 namespace Adaptive.HomeAssistant;
 
 /// <summary>What the registry says about one entity, and the one place a consumer reads any of it from.</summary>

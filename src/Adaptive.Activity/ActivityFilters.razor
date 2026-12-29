@@ -1,0 +1,89 @@
+@namespace Adaptive.Activity
+@inject IStringLocalizer<ActivityStrings> Words
+@* The item filter, the category chips, the line about new reports and the note about hidden ones. *@
+
+<div class="act-controls">
+	<div class="filters">
+		@if (ShowItems)
+		{
+			<select class="room-select" aria-label="@Words["FilterItems"]" @bind:get="Model.Item" @bind:set="Model.SelectItem">
+				<option value="@ActivityView.AllItems">@(ItemsLabel ?? Words["AllItems"])</option>
+				@foreach (ActivityItemOption item in Model.Items)
+				{
+					<option value="@item.Id">@item.Name</option>
+				}
+			</select>
+		}
+
+		<div class="cats" role="group" aria-label="@Words["FilterCategories"]">
+			@foreach (ActivityFilterChip chip in Model.Chips)
+			{
+				<button type="button" class="cat" aria-pressed="@(chip.IsOn ? "true" : "false")" title="@chip.Title"
+						@onclick="() => Toggle(chip.Id)">
+					@chip.Label<b>@chip.Count</b>
+				</button>
+			}
+		</div>
+	</div>
+
+	@if (Model.Pending > 0)
+	{
+		<button type="button" class="pending" @onclick="ShowNew">
+			@(Model.Pending == 1 ? Words["NewReportsOne"] : Words["NewReportsMany", Model.Pending])
+		</button>
+	}
+
+	@if (Model.Hidden > 0)
+	{
+		<p class="hidden-note">
+			<span class="info-line">
+				@(Model.Hidden == 1 ? Words["HiddenOne"] : Words["HiddenMany", Model.Hidden])
+				<Info Label="@Words["Hidden"]">@Why</Info>
+			</span>
+			<button type="button" @onclick="ShowEverything">@Words["ShowEverything"]</button>
+		</p>
+	}
+</div>
+
+@code {
+	[Parameter, EditorRequired]
+	public ActivityPageModel Model { get; set; } = default!;
+
+	[Parameter]
+	public string? ItemsLabel { get; set; }
+
+	[Parameter]
+	public bool ShowItems { get; set; } = true;
+
+	/// <summary>Raised after a choice, so what is drawn around the filters is drawn again.</summary>
+	[Parameter]
+	public EventCallback Chosen { get; set; }
+
+	private LocalizedString Why => Model switch
+	{
+		{ HidesByItem: true, HidesByCategory: true } => Words["HiddenByBoth"],
+		{ HidesByItem: true } => Words["HiddenByItem"],
+		_ => Words["HiddenByCategory"]
+	};
+
+	private Task Toggle(string category)
+	{
+		Model.Toggle(category);
+
+		return Chosen.InvokeAsync();
+	}
+
+	private Task ShowNew()
+	{
+		Model.ShowNew();
+
+		return Chosen.InvokeAsync();
+	}
+
+	private Task ShowEverything()
+	{
+		Model.ShowEverything();
+
+		return Chosen.InvokeAsync();
+	}
+}

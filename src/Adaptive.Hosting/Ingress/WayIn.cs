@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 
-
 namespace Adaptive.Hosting;
 
 /// <summary>

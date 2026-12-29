@@ -1,11 +1,18 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/Adaptive.Extensions/Adaptive.Extensions.csproj" />
+    <Project Path="src/Adaptive.Activity/Adaptive.Activity.csproj" />
+    <Project Path="src/Adaptive.Card/Adaptive.Card.csproj" />
+    <Project Path="src/Adaptive.Controls/Adaptive.Controls.csproj" />
     <Project Path="src/Adaptive.HomeAssistant/Adaptive.HomeAssistant.csproj" />
     <Project Path="src/Adaptive.Hosting/Adaptive.Hosting.csproj" />
+    <Project Path="src/Adaptive.Languages/Adaptive.Languages.csproj" />
+    <Project Path="src/Adaptive.Logging/Adaptive.Logging.csproj" />
+    <Project Path="src/Adaptive.Notices/Adaptive.Notices.csproj" />
+    <Project Path="src/Adaptive.Overview/Adaptive.Overview.csproj" />
+    <Project Path="src/Adaptive.Pages/Adaptive.Pages.csproj" />
+    <Project Path="src/Adaptive.Settings/Adaptive.Settings.csproj" />
     <Project Path="src/Adaptive.Storage/Adaptive.Storage.csproj" />
     <Project Path="src/Adaptive.TestHost/Adaptive.TestHost.csproj" />
-    <Project Path="src/Adaptive.UI/Adaptive.UI.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Adaptive.Copy/Adaptive.Copy.csproj" />

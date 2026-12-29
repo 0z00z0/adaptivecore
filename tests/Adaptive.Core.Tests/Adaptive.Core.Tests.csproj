@@ -13,8 +13,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\..\src\Adaptive.Activity\Adaptive.Activity.csproj" />
+		<ProjectReference Include="..\..\src\Adaptive.Card\Adaptive.Card.csproj" />
 		<ProjectReference Include="..\..\src\Adaptive.Hosting\Adaptive.Hosting.csproj" />
-		<ProjectReference Include="..\..\src\Adaptive.UI\Adaptive.UI.csproj" />
+		<ProjectReference Include="..\..\src\Adaptive.Settings\Adaptive.Settings.csproj" />
 		<ProjectReference Include="..\..\tools\Adaptive.Copy\Adaptive.Copy.csproj" />
 	</ItemGroup>
 

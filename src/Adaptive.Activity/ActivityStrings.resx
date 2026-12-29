@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="RecentActivity" xml:space="preserve">
+		<value>Worth knowing</value>
+	</data>
+	<data name="AllActivity" xml:space="preserve">
+		<value>All activity</value>
+	</data>
+	<data name="House" xml:space="preserve">
+		<value>House</value>
+	</data>
+	<data name="AllItems" xml:space="preserve">
+		<value>Everything</value>
+	</data>
+	<data name="FilterItems" xml:space="preserve">
+		<value>Show only</value>
+	</data>
+	<data name="FilterCategories" xml:space="preserve">
+		<value>Show these categories</value>
+	</data>
+	<data name="NewReportsOne" xml:space="preserve">
+		<value>1 new report, show it</value>
+	</data>
+	<data name="NewReportsMany" xml:space="preserve">
+		<value>{0} new reports, show them</value>
+	</data>
+	<data name="HiddenOne" xml:space="preserve">
+		<value>1 hidden</value>
+	</data>
+	<data name="HiddenMany" xml:space="preserve">
+		<value>{0} hidden</value>
+	</data>
+	<data name="Hidden" xml:space="preserve">
+		<value>Hidden</value>
+	</data>
+	<data name="HiddenByBoth" xml:space="preserve">
+		<value>They are about something else, or belong to categories that are switched off.</value>
+	</data>
+	<data name="HiddenByItem" xml:space="preserve">
+		<value>They are about something else.</value>
+	</data>
+	<data name="HiddenByCategory" xml:space="preserve">
+		<value>They belong to categories that are switched off.</value>
+	</data>
+	<data name="ShowEverything" xml:space="preserve">
+		<value>Show everything</value>
+	</data>
+	<data name="Today" xml:space="preserve">
+		<value>Today</value>
+	</data>
+	<data name="Yesterday" xml:space="preserve">
+		<value>Yesterday</value>
+	</data>
+	<data name="NoActivity" xml:space="preserve">
+		<value>Nothing has happened yet.</value>
+	</data>
+	<data name="ReportsOne" xml:space="preserve">
+		<value>1 report</value>
+	</data>
+	<data name="ReportsMany" xml:space="preserve">
+		<value>{0} reports</value>
+	</data>
+	<data name="ReportsShownOf" xml:space="preserve">
+		<value>{0} of {1} reports</value>
+	</data>
+	<data name="Reports" xml:space="preserve">
+		<value>Reports</value>
+	</data>
+	<data name="ReportsHelp" xml:space="preserve">
+		<value>The newest {0} reports are kept, also after a restart.</value>
+	</data>
+</root>

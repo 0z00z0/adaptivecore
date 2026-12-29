@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="RecentActivity" xml:space="preserve">
+		<value>Verdt å vite</value>
+	</data>
+	<data name="AllActivity" xml:space="preserve">
+		<value>All aktivitet</value>
+	</data>
+	<data name="House" xml:space="preserve">
+		<value>Huset</value>
+	</data>
+	<data name="AllItems" xml:space="preserve">
+		<value>Alt</value>
+	</data>
+	<data name="FilterItems" xml:space="preserve">
+		<value>Vis bare</value>
+	</data>
+	<data name="FilterCategories" xml:space="preserve">
+		<value>Vis disse kategoriene</value>
+	</data>
+	<data name="NewReportsOne" xml:space="preserve">
+		<value>1 ny melding, vis den</value>
+	</data>
+	<data name="NewReportsMany" xml:space="preserve">
+		<value>{0} nye meldinger, vis dem</value>
+	</data>
+	<data name="HiddenOne" xml:space="preserve">
+		<value>1 skjult</value>
+	</data>
+	<data name="HiddenMany" xml:space="preserve">
+		<value>{0} skjult</value>
+	</data>
+	<data name="Hidden" xml:space="preserve">
+		<value>Skjult</value>
+	</data>
+	<data name="HiddenByBoth" xml:space="preserve">
+		<value>De gjelder noe annet, eller hører til kategorier som er slått av.</value>
+	</data>
+	<data name="HiddenByItem" xml:space="preserve">
+		<value>De gjelder noe annet.</value>
+	</data>
+	<data name="HiddenByCategory" xml:space="preserve">
+		<value>De hører til kategorier som er slått av.</value>
+	</data>
+	<data name="ShowEverything" xml:space="preserve">
+		<value>Vis alt</value>
+	</data>
+	<data name="Today" xml:space="preserve">
+		<value>I dag</value>
+	</data>
+	<data name="Yesterday" xml:space="preserve">
+		<value>I går</value>
+	</data>
+	<data name="NoActivity" xml:space="preserve">
+		<value>Ingenting har skjedd ennå.</value>
+	</data>
+	<data name="ReportsOne" xml:space="preserve">
+		<value>1 melding</value>
+	</data>
+	<data name="ReportsMany" xml:space="preserve">
+		<value>{0} meldinger</value>
+	</data>
+	<data name="ReportsShownOf" xml:space="preserve">
+		<value>{0} av {1} meldinger</value>
+	</data>
+	<data name="Reports" xml:space="preserve">
+		<value>Meldinger</value>
+	</data>
+	<data name="ReportsHelp" xml:space="preserve">
+		<value>De siste {0} meldingene beholdes, også etter omstart.</value>
+	</data>
+</root>

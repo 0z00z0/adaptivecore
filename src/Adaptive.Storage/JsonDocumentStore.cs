@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Adaptive.Engine;
+namespace Adaptive.Storage;
 
 public enum DocumentWriteStatus
 {

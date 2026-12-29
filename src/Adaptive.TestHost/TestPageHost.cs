@@ -1,9 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
 
-using Adaptive.HomeAssistant;
-using Adaptive.Hosting;
-
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;

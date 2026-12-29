@@ -1,6 +1,6 @@
 using System.Reflection;
 
-using Adaptive.UI;
+using Adaptive.Pages;
 
 using NetDaemon.HassModel;
 using NetDaemon.HassModel.Entities;

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="Waiting" xml:space="preserve">
+		<value>Venter</value>
+	</data>
+	<data name="DashboardCard" xml:space="preserve">
+		<value>Dashbordkort</value>
+	</data>
+	<data name="CardNotAdded" xml:space="preserve">
+		<value>Ikke lagt til</value>
+	</data>
+	<data name="CardAdded" xml:space="preserve">
+		<value>Lagt til</value>
+	</data>
+	<data name="CardUnavailable" xml:space="preserve">
+		<value>Home Assistant har dashbordressursene i en fil, så kortet kan ikke legges til herfra.</value>
+	</data>
+	<data name="CardAdd" xml:space="preserve">
+		<value>Legg til i Home Assistant</value>
+	</data>
+	<data name="CardRemove" xml:space="preserve">
+		<value>Fjern fra Home Assistant</value>
+	</data>
+	<data name="CardFailed" xml:space="preserve">
+		<value>Home Assistant godtok ikke endringen.</value>
+	</data>
+	<data name="CardHelp" xml:space="preserve">
+		<value>Gjør kortet tilgjengelig på alle dashbord. Last dashbordet på nytt, rediger det, legg til et kort og søk etter {0}.</value>
+	</data>
+	<data name="CardHoursBack" xml:space="preserve">
+		<value>Timer bakover</value>
+	</data>
+	<data name="CardHoursAhead" xml:space="preserve">
+		<value>Timer framover</value>
+	</data>
+	<data name="CardMarks" xml:space="preserve">
+		<value>Vis endringene i planen</value>
+	</data>
+	<data name="CardHeading" xml:space="preserve">
+		<value>Overskrift</value>
+	</data>
+	<data name="CardOneLine" xml:space="preserve">
+		<value>Én linje</value>
+	</data>
+	<data name="CardTwoLines" xml:space="preserve">
+		<value>To linjer</value>
+	</data>
+	<data name="CardChoose" xml:space="preserve">
+		<value>Velg hva kortet skal vise</value>
+	</data>
+	<data name="CardItemMissing" xml:space="preserve">
+		<value>Finnes ikke i appen</value>
+	</data>
+	<data name="CardAppNotRunning" xml:space="preserve">
+		<value>Appen kjører ikke</value>
+	</data>
+	<data name="CardAppCannotOpen" xml:space="preserve">
+		<value>Appen kan ikke åpnes</value>
+	</data>
+</root>
