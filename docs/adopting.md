@@ -181,6 +181,7 @@ return TestPageHost.Run<ExampleRoot>(args, settings, builder => { /* a made-up h
 http://localhost:5299, or `--port`; `--account ordinary` for an account that may not change settings; `--language nb-NO`; `--wait starting` or `unreachable`. It never contacts Home Assistant, and `CoreConnection`, `TheHouseAsItIs` and the logs are not registered.
 
 - **A page that is drawn is not a page that works.** Check that `window.Blazor` exists in the browser.
+- `blazor.web.js` answers 404 when an app is run from its build output outside Development. Publish it first, or use the page host.
 
 ## Packaging
 
