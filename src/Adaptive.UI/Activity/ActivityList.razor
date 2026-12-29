@@ -1,0 +1,68 @@
+@namespace Adaptive.UI
+@implements IDisposable
+@inject IStringLocalizer<UiStrings> Words
+@inject TimeZoneInfo Zone
+@inject TimeProvider Time
+@inject ILogger<ActivityList> Logger
+@* The record by day, newest first. A new report is announced and listed only when that is pressed. *@
+
+<section class="glass">
+	<ActivityFilters Model="_model" ItemsLabel="@ItemsLabel" ShowItems="OnlyItem is null" Chosen="StateHasChanged" />
+
+	@if (_model.Held == 0)
+	{
+		<p class="lede">@Words["NoActivity"]</p>
+	}
+
+	@* The clock is read at each drawing: a page left open past midnight must not keep calling yesterday today. *@
+	@foreach (ActivityDay day in ActivityView.GroupByDay(_model.Rows, Time.GetUtcNow(), Zone, Words))
+	{
+		<h2 class="day">@day.Heading</h2>
+		<ol class="acts">
+			@foreach (ActivityReport report in day.Reports)
+			{
+				<ReportRow @key="report.Sequence" Report="report" />
+			}
+		</ol>
+	}
+
+	<p class="act-foot info-line">
+		@Foot
+		<Info Label="@Words["Reports"]">@Words["ReportsHelp", _model.Capacity]</Info>
+	</p>
+</section>
+
+@code {
+	[Parameter, EditorRequired]
+	public IActivitySource Source { get; set; } = default!;
+
+	[Parameter, EditorRequired]
+	public IReadOnlyList<ActivityCategory> Categories { get; set; } = [];
+
+	/// <summary>What the filter calls all items together.</summary>
+	[Parameter]
+	public string? ItemsLabel { get; set; }
+
+	/// <summary>On an item's own page: its reports alone, with no item filter.</summary>
+	[Parameter]
+	public string? OnlyItem { get; set; }
+
+	private ActivityPageModel _model = default!;
+
+	private LocalizedString Foot => _model.Rows.Count != _model.Held
+		? Words["ReportsShownOf", _model.Rows.Count, _model.Held]
+		: _model.Held == 1 ? Words["ReportsOne"] : Words["ReportsMany", _model.Held];
+
+	protected override void OnInitialized()
+	{
+		_model = new ActivityPageModel(Source, Categories, OnlyItem, Logger, work => InvokeAsync(work));
+		_model.Changed += StateHasChanged;
+		_model.Start();
+	}
+
+	public void Dispose()
+	{
+		_model.Changed -= StateHasChanged;
+		_model.Dispose();
+	}
+}

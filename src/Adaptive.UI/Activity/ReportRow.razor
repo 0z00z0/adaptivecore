@@ -1,0 +1,38 @@
+@namespace Adaptive.UI
+@inject IStringLocalizer<UiStrings> Words
+@inject TimeZoneInfo Zone
+
+<li class="act">
+	<time datetime="@Report.At.ToString("o", CultureInfo.InvariantCulture)">@TimeZoneInfo.ConvertTime(Report.At, Zone).ToString("HH:mm", CultureInfo.CurrentCulture)&nbsp;</time>
+
+	@if (Report.ItemId is null)
+	{
+		<span class="act-room">@Words["House"]</span>
+	}
+	else if (Report.Address is { } address)
+	{
+		<a class="act-room" href="@address">@Report.Item</a>
+	}
+	else
+	{
+		<span class="act-room">@Report.Item</span>
+	}
+
+	<span class="act-what">
+		@Report.What
+		@if (Report.More is { Length: > 0 } more)
+		{
+			<Info Label="@Report.What">@more</Info>
+		}
+	</span>
+
+	@if (Report.Why is { Length: > 0 } why)
+	{
+		<span class="act-why">@why</span>
+	}
+</li>
+
+@code {
+	[Parameter, EditorRequired]
+	public ActivityReport Report { get; set; } = default!;
+}

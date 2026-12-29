@@ -1,0 +1,156 @@
+@namespace Adaptive.UI
+@inject IStringLocalizer<UiStrings> Words
+@inject TimeProvider Time
+@inject TimeZoneInfo Zone
+@* One item's tile, as a grid and the dashboard card both draw it. A lit tile without a colour carries no style. *@
+
+<a class="@CssClass" href="@Address" style="@Paint">
+	@if (Look == TileLook.Failed)
+	{
+		<b>@Name</b>
+		<span class="pct"><Bang Kind="bad" Title="@Words["Failed"]" />@Words["Failed"]</span>
+		@Stopped
+	}
+	else
+	{
+		@if (Header == TileHeader.Stacked)
+		{
+			<b>@Name</b>
+			@Chip
+			<span class="pct">
+				<i class="@Dot" aria-hidden="true"></i>
+				<span>@Big</span>
+				@if (BigNote is { Length: > 0 })
+				{
+					<small>@BigNote</small>
+				}
+			</span>
+			@SecondLine
+		}
+		else
+		{
+			<span class="rt-head">
+				<span class="rt-title">
+					<b>@Name</b>
+					@Chip
+				</span>
+				<span class="rt-figures">
+					<span class="rt-planned">
+						<i class="@Dot" aria-hidden="true"></i>
+						<span>@Big</span>
+						@if (BigNote is { Length: > 0 })
+						{
+							<small>@BigNote</small>
+						}
+					</span>
+					@SecondLine
+				</span>
+			</span>
+		}
+		@Stopped
+		@if (Line is { Length: > 0 })
+		{
+			<span class="rt-rate">@Line</span>
+		}
+		@if (Graph is not null)
+		{
+			<GraphView Graph="@Graph" Under="@Under" />
+		}
+		else
+		{
+			@Under
+		}
+	}
+</a>
+
+@code {
+	[Parameter, EditorRequired]
+	public string Name { get; set; } = "";
+
+	/// <summary>Where a press goes, relative.</summary>
+	[Parameter, EditorRequired]
+	public string Address { get; set; } = "";
+
+	[Parameter, EditorRequired]
+	public string Big { get; set; } = "";
+
+	[Parameter]
+	public TileLook Look { get; set; }
+
+	[Parameter]
+	public string? BigNote { get; set; }
+
+	[Parameter]
+	public string? Second { get; set; }
+
+	[Parameter]
+	public string? SecondNote { get; set; }
+
+	/// <summary>A CSS colour for the glow and the dot of a lit tile.</summary>
+	[Parameter]
+	public string? Colour { get; set; }
+
+	/// <summary>How strongly the colour glows, 0 to 1.</summary>
+	[Parameter]
+	public double Level { get; set; } = 1;
+
+	[Parameter]
+	public RenderFragment? Chip { get; set; }
+
+	/// <summary>Since when the item has had no update, or <c>null</c> while it has.</summary>
+	[Parameter]
+	public DateTimeOffset? StoppedSince { get; set; }
+
+	[Parameter]
+	public string? Line { get; set; }
+
+	[Parameter]
+	public Graph? Graph { get; set; }
+
+	[Parameter]
+	public RenderFragment? Under { get; set; }
+
+	[Parameter]
+	public TileHeader Header { get; set; }
+
+	private string CssClass
+	{
+		get
+		{
+			if (Look != TileLook.Lit)
+				return $"tile dark{HeaderClass}";
+
+			return $"tile lit lamp-glow{HeaderClass}";
+		}
+	}
+
+	private string HeaderClass => Header switch
+	{
+		TileHeader.OneLine => " head-one",
+		TileHeader.TwoLines => " head-two",
+		_ => ""
+	};
+
+	private string Dot => Look == TileLook.Dark ? "lampdot dark" : "lampdot";
+
+	private string? Paint => Look == TileLook.Lit && Colour is { Length: > 0 }
+		? $"--lampc: {Colour}; --lvl: {InvariantNumber.Format(Level, 3)}"
+		: null;
+
+	private RenderFragment? SecondLine => Second is { Length: > 0 }
+		? @<span class="rt-now">@Second <small>@SecondNote</small></span>
+		: null;
+
+	private RenderFragment? Stopped => StoppedSince is { } since
+		? @<span class="rt-stopped"><Bang Kind="warn" Title="@Words["NeedsAttention"]" />@Words["StoppedAt", At(since)]</span>
+		: null;
+
+	// The clock today, date and clock on an earlier day, on the household's clock.
+	private string At(DateTimeOffset since)
+	{
+		DateTimeOffset local = TimeZoneInfo.ConvertTime(since, Zone);
+		bool today = local.Date == TimeZoneInfo.ConvertTime(Time.GetUtcNow(), Zone).Date;
+
+		return local.ToString(today ? "HH:mm" : "d MMM HH:mm", CultureInfo.CurrentCulture);
+	}
+}

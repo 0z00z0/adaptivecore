@@ -1,0 +1,94 @@
+@page "/overview"
+@inject TimeZoneInfo Zone
+@inject MadeUpActivity Activity
+
+<PageTitle>Overviews</PageTitle>
+
+<h1 class="pagetitle">Overviews</h1>
+
+<Tiles Heading="Item tiles">
+	<Help>light.example_1</Help>
+	<ChildContent>
+		<Tile Name="Item A" Address="item/example" Big="21.5 °C" BigNote="set" Second="20.9 °C" SecondNote="now" Colour="#f5a623" Level="0.8"
+			  Line="Warming by 0.4 °C an hour" Graph="@Two(24)">
+			<Chip>
+				<Adaptive.UI.Chip Kind="st-auto" Word="Auto" />
+			</Chip>
+		</Tile>
+		<Tile Name="Item B" Address="item/example" Big="On" Second="40 %" Header="TileHeader.OneLine" Graph="@One(1)" />
+		<Tile Name="Item B" Address="item/example" Big="Off" Look="TileLook.Dark" Header="TileHeader.TwoLines" Second="0 %" SecondNote="now" Graph="@One(336)" />
+		<Tile Name="Item A" Address="item/example" Big="" Look="TileLook.Failed" StoppedSince="_now.AddDays(-2)" />
+		<Tile Name="Item B" Address="item/example" Big="19 °C" StoppedSince="_now.AddMinutes(-40)">
+			<Under><span class="rt-rate">A line under the tile</span></Under>
+		</Tile>
+	</ChildContent>
+</Tiles>
+
+<StatusCard Name="Item A" LampStyle="--lampc:#f5a623;--lvl:0.8" Big="21.5 °C" BigSub="set">
+	<StateChip><Chip Kind="st-auto" Word="Auto" /></StateChip>
+	<ChildContent><p class="lede">A line of the app's own.</p></ChildContent>
+</StatusCard>
+
+<NowCard Warnings="_warnings" Facts="_facts">
+	<GraphView Graph="@Two(24)" />
+</NowCard>
+
+<Timeline Groups="Groups(1)" Window="Around(6, 2)" Now="_now" Note="six hours" Band="Band" />
+
+<Timeline Heading="Two weeks" Groups="Groups(56)" Window="Around(336, 24)" Now="_now" />
+
+<RecentActivity Reports="Activity.Read().Reports.Take(4).ToList()" Foot="The last four." />
+
+<CardButton />
+
+@code {
+	private readonly DateTimeOffset _now = DateTimeOffset.UtcNow;
+
+	private static readonly IReadOnlyList<NowCard.Warning> _warnings = [new("one", "warn", "A sensor has said nothing for an hour.")];
+
+	private static readonly IReadOnlyList<(string Label, string Value)> _facts = [("Set by", "Schedule"), ("Until", "22:00")];
+
+	private IReadOnlyList<TimelineStretch> Band =>
+	[
+		MadeUpData.Stretch(_now, -6, -2, TimelineKind.On, null, "Morning"),
+		MadeUpData.Stretch(_now, -2, 2, TimelineKind.On, "#8a63d2", "Day")
+	];
+
+	private Graph One(double hours) => Graph.Build(
+		[
+			new GraphSeries(MadeUpData.Readings(_now, hours, 40, 15), GraphLook.Area),
+			new GraphSeries(MadeUpData.Readings(_now, hours, 40, 15), GraphLook.Measured)
+		],
+		new GraphAxis("%", 0, 100), null, _now, new GraphSpan(TimeSpan.FromHours(hours), TimeSpan.Zero, false), Zone);
+
+	private Graph Two(double hours) => Graph.Build(
+		[
+			new GraphSeries(MadeUpData.Readings(_now, hours, 20, 1), GraphLook.Measured),
+			new GraphSeries(MadeUpData.Plan(_now, hours), GraphLook.Planned, Stepped: true, Ahead: MadeUpData.Plan(_now, hours), Marked: true),
+			new GraphSeries(MadeUpData.Readings(_now, hours, 400, 200), GraphLook.Estimate, GraphSide.Right)
+		],
+		new GraphAxis("°C"), new GraphAxis("W", 0), _now, new GraphSpan(TimeSpan.FromHours(hours), TimeSpan.FromHours(6), true), Zone);
+
+	private TimeWindow Around(double back, double ahead) => TimeWindow.Around(_now, TimeSpan.FromHours(back), TimeSpan.FromHours(ahead), Zone);
+
+	// The scale puts the same shapes on a short window and a long one.
+	private IReadOnlyList<TimelineGroup> Groups(double scale) =>
+	[
+		new("Ground floor",
+		[
+			new("a", "Item A", "item/example",
+				[
+					MadeUpData.Stretch(_now, -5 * scale, -4 * scale, TimelineKind.On),
+					MadeUpData.Stretch(_now, -4 * scale, -3.5 * scale, TimelineKind.Fading),
+					MadeUpData.Stretch(_now, -2 * scale, -1 * scale, TimelineKind.Hand)
+				],
+				[new(_now.AddHours(-3 * scale), "Refused"), new(_now.AddHours(scale), "Next change")],
+				ChipKind: "st-auto", ChipWord: "Auto"),
+			new("b", "Item B", "item/example", [MadeUpData.Stretch(_now, -3 * scale, 0, TimelineKind.Held, "#2f9e6e", "Held")], Warns: true)
+		]),
+		new("Upper floor",
+		[
+			.. Enumerable.Range(1, 6).Select(number => new TimelineLane($"q{number}", $"Item {number}", "item/example", []))
+		])
+	];
+}

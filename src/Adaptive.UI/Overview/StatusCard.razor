@@ -1,0 +1,43 @@
+@namespace Adaptive.UI
+@* The head of an item's page. The glow class is added only with a style: the gradient reads --lampc with no fallback. *@
+
+<section class="@CssClass" style="@LampStyle">
+	<div class="lc-top">
+		<h1>@Name</h1>
+		<span class="big"><b>@Big</b><span>@BigSub</span></span>
+		@StateChip
+	</div>
+	<div class="lc-pairs">
+		@ChildContent
+	</div>
+</section>
+
+@code {
+	[Parameter, EditorRequired]
+	public string Name { get; set; } = "";
+
+	/// <summary>A ready "--lampc:…;--lvl:…" style, or null for an item that is off.</summary>
+	[Parameter]
+	public string? LampStyle { get; set; }
+
+	/// <summary>An extra class for a state of the app's own.</summary>
+	[Parameter]
+	public string? Class { get; set; }
+
+	[Parameter, EditorRequired]
+	public string Big { get; set; } = "";
+
+	[Parameter, EditorRequired]
+	public string BigSub { get; set; } = "";
+
+	/// <summary>The small state chip beside the big value.</summary>
+	[Parameter]
+	public RenderFragment? StateChip { get; set; }
+
+	[Parameter, EditorRequired]
+	public RenderFragment? ChildContent { get; set; }
+
+	// A single expression: Razor mishandles adjacent expression blocks in an attribute.
+	private string CssClass =>
+		$"lampcard{(LampStyle is { Length: > 0 } ? " lamp-glow" : "")}{(Class is { Length: > 0 } extra ? $" {extra}" : "")}";
+}

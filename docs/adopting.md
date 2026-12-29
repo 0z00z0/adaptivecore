@@ -3,7 +3,7 @@
 This guide is complete for adoption: reading the source is not needed, and a missing part is a fault in the guide.
 
 AdaptiveCore gives a Home Assistant app its sign-in, its connection to Home Assistant, its storage, its log, its
-languages, its shared pages, a host for looking at them on a development machine, and packaging. .NET 11, no NetDaemon host.
+languages, its shared pages, overviews of what it shows, a dashboard card, a host for looking at them on a development machine, and packaging. .NET 11, no NetDaemon host.
 
 ## Copying it in
 
@@ -29,7 +29,7 @@ dotnet run --project tools/Adaptive.Copy -- check <app>/addon/src/AdaptiveCore
 | `Adaptive.Storage` | `Adaptive.Engine` | settings document, notes, command log | |
 | `Adaptive.HomeAssistant` | `Adaptive.HomeAssistant` | connection, entity model, actions | Extensions |
 | `Adaptive.Hosting` | `Adaptive.Hosting` | sign-in, log, languages, the app's start | HomeAssistant, Storage |
-| `Adaptive.UI` | `Adaptive.UI` | frame, themes, controls, pickers, settings parts | Hosting |
+| `Adaptive.UI` | `Adaptive.UI` | frame, themes, controls, pickers, settings parts, overviews, dashboard card | Hosting |
 | `Adaptive.TestHost` | `Adaptive.TestHost` | pages without Home Assistant | Hosting |
 
 ## Starting an app
@@ -91,7 +91,6 @@ app.Run();
 - **Hiding a control is not a check.** Pages and handlers that write have to ask too.
 - With `Administrators`, Home Assistant is asked who they are at most once a minute. While it does not answer, nobody may change settings.
 - `<base href="@IngressBasePath.For(HttpContext)" />` in the root component is required, and every link is relative. No path base is configured: Home Assistant strips its prefix.
-- Embedding a page in a dashboard card is not handled.
 
 ## Home Assistant
 
@@ -258,6 +257,156 @@ A text left unset is the library's own, in the reader's language. Wording for a 
 
 `InvariantNumber.Format(value, decimals)` for attributes, CSS and JSON; `DisplayRounding.Whole` and `WholeLit`; `NumberEntry.Read(typed, min, max)`; `EntityPickList.Groups`; `TransientMessage.For(text, from, lingers)`; `AppVersion.Text` and `Token`; `JsFault.IsSurvivable(e)` in the `catch` around every script call.
 
+## Overviews
+
+An **item** is what the app shows one of: a room, a device, a charger. After `AddAdaptiveApp`:
+
+```csharp
+builder.Services.AddAdaptiveOverviews();   // ChangeWords
+builder.Services.AddAdaptiveHistory(new RecordedHistoryOptions
+{
+	Longest = TimeSpan.FromDays(14),
+	Attributes = entityId => entityId.HasDomain("climate") ? ["current_temperature", "temperature"] : []
+});
+```
+
+No component reads the recorder, the record or the house: the page reads and hands in, and redraws itself when something changes.
+
+| Component | Parameters (`*` required; default) | Note |
+|---|---|---|
+| `Tiles` | `Heading`*, `ChildContent`*, `Help` | the page writes the tiles, each with `@key` |
+| `Tile` | `Name`*, `Address`*, `Big`*, `Look` (`Lit` `Dark` `Failed`), `BigNote`, `Second`, `SecondNote`, `Colour`, `Level` (1), `Chip`, `StoppedSince`, `Line`, `Graph`, `Under`, `Header` (`Stacked` `OneLine` `TwoLines`) | a press goes to `Address`; `Failed` replaces the figures; `Colour` is a CSS colour and only tints a `Lit` tile |
+| `StatusCard` | `Name`*, `Big`*, `BigSub`*, `ChildContent`*, `LampStyle`, `StateChip`, `Class` | the head of an item's page; `LampStyle` is `--lampc:#fa0;--lvl:0.8` |
+| `NowCard` | `Warnings`* (`NowCard.Warning(Key, Kind, Text, Help)`), `Facts`* (`(Label, Value)`), `ChildContent` | `Kind` is `warn` or `bad`; a phone hides the facts |
+| `GraphView` | `Graph`*, `Under` | hidden from screen readers: the page says the value in words |
+| `Timeline` | `Groups`*, `Window`*, `Now`*, `Heading`, `Note`, `Band`, `FoldAbove` (6) | quiet lanes fold into one line above `FoldAbove`; headings need more than one group |
+| `ActivityList` | `Source`*, `Categories`*, `ItemsLabel`, `OnlyItem` | the activity page; `OnlyItem` is an item's id, for its own page |
+| `RecentActivity` | `Reports`*, `Heading`, `Foot`, `AllAddress` (`activity`), `ShowAll` (true) | the last few on a start page; it shows the clock and no date |
+
+### Graphs
+
+```csharp
+Graph graph = Graph.Build(
+	[
+		new GraphSeries(temperature, GraphLook.Measured),
+		new GraphSeries(setpoints, GraphLook.Planned, Stepped: true, Ahead: plan, Marked: true),
+		new GraphSeries(watts, GraphLook.Estimate, GraphSide.Right)
+	],
+	new GraphAxis("°C"), new GraphAxis("W", Lowest: 0), now,
+	GraphSpan.Default with { Marks = true }, household);
+```
+
+- `GraphLook`: `Measured`, `Planned`, `Estimate`, `Area`. `GraphAxis(Unit, Lowest, Highest, Air = 0.5)`: a fixed end holds values outside it, a free end is rounded outwards past `Air`. Pass `null` for one axis; a right-hand series then throws.
+- `GraphSpan(Behind, Ahead, Marks)`, by default 24 and 6 hours. `mostLabels` (3) limits the time labels.
+- **The present reading is the app's to add** as the last sample at `now`: history is up to five minutes old.
+- A `null` value in `Behind` is a gap; in `Ahead` it holds what came before. `Ahead` starts from the last known value and draws nothing without one.
+
+### Timeline
+
+`TimeWindow.Around(now, back, ahead, zone)`; `TimelineGroup(Heading, Lanes)`; `TimelineLane(Key, Name, Address, Stretches, Moments, Title, ChipKind, ChipWord, Warns)`; `TimelineStretch(From, To, Kind, Colour, Title)` with `Kind` `On` `Fading` `Hand` `Held`; `TimelineMoment(At, Title)`, a tick in the past and a ring ahead. `TimelineLane.StretchesOf(states, now, state => ...)` makes stretches from recorded states; `null` from the function draws nothing.
+
+### History
+
+`RecordedHistory`: `Values(entityId, from, attribute)` gives `HistorySample(At, double? Value)`, `States(entityId, from)` gives `HistoryState(At, string? State)`.
+
+- **Both answer at once with what is held**, empty the first time. `Changed` is raised on a background thread when a read lands: redraw through `InvokeAsync`.
+- The first sample can be older than `from`: it is the value held at that moment. `null` is unavailable, unknown or not a number.
+- **An attribute that `Attributes` does not name is all gaps.**
+- `Longest` (72 hours) limits `from`, the dashboard card's graph included. Beyond 72 hours a state's numbers are hourly averages from the recorder's statistics; attributes and states, and entities without statistics, come from history, which keeps only what the recorder keeps.
+- Read again every five minutes while asked for; dropped after an hour unasked. A failed read keeps what is held.
+- In the page host it answers nothing: hand the pages made-up samples there.
+
+### Own switching and who changed something
+
+`OwnCommands`, a singleton from `AddAdaptiveApp`, tells the app's own changes from others. Declare each command before sending it:
+
+```csharp
+own.ExpectState("switch.example", "on");                  // or Expect(id, state => ..., window), or ExpectAnything(id)
+await api.CallAsync("switch", "turn_on", "switch.example", new Dictionary<string, object?>(), token);
+
+ChangeOrigin origin = own.Classify(change);               // for each StateChange
+if (own.IsManual(origin, automationsCount: false)) { }
+```
+
+- `ChangeOrigin`: `Self`, `PhysicalDevice`, `HaUser`, `Automation`, `Unknown`. A window is 8 seconds unless given. `Classify(context)` never answers `Self`.
+- **Every app has the same Home Assistant user**, the Supervisor's. A change carrying it without a matching expectation is `Automation`, never the app's own: a command sent without `Expect` is not recognised.
+- `ChangeNames(ha, logger)` names the automation or person: `AutomationEntityId(context)`, `AutomationName(entityId)`, `PersonName(userId)`, each `null` where unknown. Make one in `HouseRead` and dispose it in `HouseGone`.
+- `ChangeWords.Of(origin, name)` puts it in the reader's language, `null` for `Unknown`.
+
+### Activity record
+
+`ActivityRecord<TReport>` keeps the newest 500 of the app's own report type; `ActivityJournal<TReport>` keeps them across a restart. Register both, and open the journal before `ReportRestored`:
+
+```csharp
+var record = new ActivityRecord<Report>(new ActivityJournal<Report>(registry, TimeProvider.System, logger, 500));
+record.Record(report);
+```
+
+`TReport` has to survive JSON. The page is given an `IActivitySource` the app writes: `Capacity`, `Newest` (asked once a second), and `Read()`, which answers `ActivityRead(Reports, Newest)` with the reports newest first, from one read of the record. It is called on the page's thread, so words the report in the reader's language there: `ActivityReport(Sequence, At, ItemId, Item, Address, What, Why, Category, More)`, `ItemId` `null` for the whole house. `Categories` is a list of `ActivityCategory(Id, Label, Title, StartsHidden)`. The library merges and drops nothing.
+
+### Logbook
+
+`Logbook.WriteAsync(author, what, why, entityId, token)` writes a line to Home Assistant's logbook and never throws.
+
+## Dashboard card
+
+One of the app's tiles on any Home Assistant dashboard. No integration, file or port: the card's script is itself the address of a dashboard resource.
+
+```csharp
+builder.Services.AddAdaptiveCard(new DashboardCardSettings
+{
+	ElementType = "adaptive-example-card",
+	Name = () => words["CardName"],
+	Description = () => words["CardDescription"],
+	ItemLabel = () => words["Item"],
+	Items = services => [new CardItem("kitchen", "Kitchen")]
+});
+// after app.UseAdaptiveApp():
+app.MapAdaptiveCard();
+```
+
+| Setting | Default | |
+|---|---|---|
+| `ElementType`, `Name`, `Description`, `ItemLabel`, `Items` | required | `ElementType` has a hyphen and never changes once released; the texts are asked once per language |
+| `ItemField` | `item` | the card's configuration field; never changes once released |
+| `Address` | `item` | the card page is `{Address}/{id}/card`, a press opens `{Address}/{id}` |
+| `MostBack`, `MostAhead` | 72, 48 | hours the editor offers; 0 ahead leaves the field out |
+| `HasMarks` | false | offers the switch for marks in the plan |
+
+The app writes the card page, open to every account, and puts `<CardButton />` on its settings page:
+
+```razor
+@page "/item/{Id}/card"
+@layout CardLayout
+
+<CardFrame HoursBack="@HoursBack" HoursAhead="@HoursAhead" Setpoints="@Setpoints" Layout="@Layout" Missing="item is null">
+	<Tile Name="@item!.Name" Address="@($"item/{Id}")" Big="..." Header="context.Header" Graph="@Build(context.Span)" />
+</CardFrame>
+
+@code {
+	[Parameter] public string Id { get; set; } = "";
+	[SupplyParameterFromQuery(Name = "hours_back")] public string? HoursBack { get; set; }
+	[SupplyParameterFromQuery(Name = "hours_ahead")] public string? HoursAhead { get; set; }
+	[SupplyParameterFromQuery] public string? Setpoints { get; set; }
+	[SupplyParameterFromQuery] public string? Layout { get; set; }
+}
+```
+
+- To place the card: press "Add to Home Assistant", reload the dashboard, edit it, add a card and search for its name.
+- The button creates one dashboard resource and touches no other. The app updates its own at each start where it differs. A Home Assistant that keeps its resources in YAML cannot be written to, and the page says so.
+
+Not proven against a real Home Assistant; check each before relying on it:
+
+| What | Check | If it fails |
+|---|---|---|
+| A `data:` address works as a dashboard resource | press the button, reload a dashboard: the card is offered and draws, in a browser and in the Companion app on Android and iPhone | the script has to be written to `www`, which needs write access to Home Assistant's folder |
+| The app may create the resource on its own token | the entry is among the dashboard resources after the press | the address has to be added by a person |
+| The app may read its own slug without more permissions | the slug in the entry equals the one in the app's address | the manifest asks for `hassio_api` |
+| An ordinary account sees the card (the manifest has `panel_admin: false`) | open the dashboard with an account that is not an administrator | the card says the app cannot be opened |
+| Cards from two apps work on one page | two apps' cards on one dashboard, both alive after 20 minutes | the two scripts have to share one session |
+| All apps have the same user, and `auth/current_user` answers it | compare the ids from two apps | a late change counts as an automation's or a person's; the value just set still decides first |
+| Hourly statistics exist for battery level and power | a 14-day graph has a line older than the recorder keeps details | the graph starts where the recorder does |
+
 ## Looking at the pages
 
 A console project in the app's `tools` folder, SDK `Microsoft.NET.Sdk.Web`, referencing the pages and `Adaptive.TestHost`:
@@ -266,7 +415,7 @@ A console project in the app's `tools` folder, SDK `Microsoft.NET.Sdk.Web`, refe
 return TestPageHost.Run<ExampleRoot>(args, settings, builder => { /* a made-up house */ });
 ```
 
-The app registers its `AdaptiveMenu` here too. http://localhost:5299, or `--port`; `--account ordinary` for an account that may not change settings; `--language nb-NO`; `--wait starting` or `unreachable`. It never contacts Home Assistant, and `CoreConnection`, `TheHouseAsItIs` and the logs are not registered.
+The app registers its `AdaptiveMenu` here too. http://localhost:5299, or `--port`; `--account ordinary` for an account that may not change settings; `--language nb-NO`; `--wait starting` or `unreachable`. It never contacts Home Assistant, and `CoreConnection`, `TheHouseAsItIs`, `StateStoreRegistry`, `OwnCommands`, `Logbook` and the logs are not registered: an `ActivityRecord` there has no journal.
 
 - **A page that is drawn is not a page that works.** Check that `window.Blazor` exists in the browser.
 - `blazor.web.js` answers 404 when an app is run from its build output outside Development. Publish it first, or use the page host.

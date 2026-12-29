@@ -1,0 +1,76 @@
+@namespace Adaptive.UI
+@inject IStringLocalizer<UiStrings> Words
+@inject TimeZoneInfo Zone
+@* The few reports a start page carries. The page picks them and hands them in again when they change. *@
+
+<section class="glass" aria-label="@Named">
+	<h2 class="sec-h">@Named</h2>
+
+	@if (Reports.Count > 0)
+	{
+		<ol class="log">
+			@foreach (ActivityReport report in Reports)
+			{
+				<li @key="report.Sequence">
+					<time datetime="@report.At.ToString("o", CultureInfo.InvariantCulture)">@TimeZoneInfo.ConvertTime(report.At, Zone).ToString("HH:mm", CultureInfo.CurrentCulture)</time>
+					<span>
+						@if (report.ItemId is null)
+						{
+							<b>@Words["House"]</b>
+						}
+						else if (report.Address is { } address)
+						{
+							<a href="@address"><b>@report.Item</b></a>
+						}
+						else
+						{
+							<b>@report.Item</b>
+						}
+						&middot; @report.What
+						@if (report.More is { Length: > 0 } more)
+						{
+							<Info Label="@report.What">@more</Info>
+						}
+					</span>
+					@if (report.Why is { Length: > 0 } why)
+					{
+						<span class="why">@why</span>
+					}
+				</li>
+			}
+		</ol>
+	}
+	else
+	{
+		<p class="lede">@Words["NoActivity"]</p>
+	}
+
+	@if (Foot is { Length: > 0 })
+	{
+		<p class="d2-foot">@Foot</p>
+	}
+	@if (ShowAll)
+	{
+		<a class="morelink" href="@AllAddress">@Words["AllActivity"] &rsaquo;</a>
+	}
+</section>
+
+@code {
+	[Parameter, EditorRequired]
+	public IReadOnlyList<ActivityReport> Reports { get; set; } = [];
+
+	[Parameter]
+	public string? Heading { get; set; }
+
+	/// <summary>A small line under the list.</summary>
+	[Parameter]
+	public string? Foot { get; set; }
+
+	[Parameter]
+	public string AllAddress { get; set; } = "activity";
+
+	[Parameter]
+	public bool ShowAll { get; set; } = true;
+
+	private string Named => Heading ?? Words["RecentActivity"];
+}
