@@ -211,9 +211,11 @@ builder.Services.AddSingleton(new AdaptiveMenu(
 	]));
 ```
 
-- The app supplies the menu (required), its own stylesheets and favicon as content of `AdaptiveHead`, and its pages. Without a favicon the browser asks for one and gets 404.
+- The app supplies the menu (required: without one the start fails), its own stylesheets and favicon as content of `AdaptiveHead`, its own scripts as content of `AdaptiveScripts` (loaded after `blazor.web.js`), and its pages. Without a favicon the browser asks for one and gets 404.
 - Icons are the inside of a 24 by 24 SVG drawing. A menu title is asked on every draw; `words` stands for the app's own lookup.
-- `AdaptiveRouter`: `Pages` required, `Layout` default `AdaptiveLayout`. A page with `@attribute [NeedsSettingsAccess]` sends an account without access to the start page. **The attribute does not protect a write**: handlers ask `SettingsAccess` themselves.
+- **Every page is closed to an account without settings access** unless it has `@attribute [OpenToEveryAccount]` or is listed in `OpenAddresses`; a closed one sends the account to the start page. **The start page has to be open**, or every request fails with a message saying so. **Closing a page does not protect a write**: handlers ask `SettingsAccess` themselves.
+- `AdaptiveRouter`: `Pages` required, `Layout` default `AdaptiveLayout`, `OpenAddresses` empty. It takes addresses as written in `@page` without the leading slash, `""` for the start page, `"item/{Id}"` with its parameter: for a copied page that is never edited.
+- `NeedsSettingsAccess` on a `MenuItem` only hides the entry: set it on the entry of every closed page.
 - An unknown address says "Not found" when reached inside the app; typed into the browser it is an empty 404.
 - Every link is relative. The menu marks the longest address the path starts with; any other page marks the start item.
 - The theme is stored in the browser under `{Slug}-theme`. `?theme=light` or `dark` overrides it for that page, storing nothing.
@@ -226,6 +228,7 @@ Never, for every component: reads or writes a settings document, calls an action
 | Component | Parameters (`*` required; default) | Note |
 |---|---|---|
 | `AdaptiveLayout` | none | top bar, menu, theme picker, feedback link where `FeedbackAddress` is set; a tab bar on a phone |
+| `AdaptiveScripts` | `ChildContent` | the last thing in `body` |
 | `ThemeSelect`, `ToTheStart` | none | already inside the layout and the router |
 | `SettingsOnly` | `ChildContent`, `Otherwise` | draws nothing until the account is known |
 | `Fold` | `Id`*, `Title`*, `ChildContent`*, `Open` (false), `OpenChanged`, `Summary`, `Count`, `CountTitle`, `BangKind`, `BangTitle`, `Class` | |
@@ -373,11 +376,12 @@ app.MapAdaptiveCard();
 | `MostBack`, `MostAhead` | 72, 48 | hours the editor offers; 0 ahead leaves the field out |
 | `HasMarks` | false | offers the switch for marks in the plan |
 
-The app writes the card page, open to every account, and puts `<CardButton />` on its settings page:
+The app writes the card page and puts `<CardButton />` on its settings page:
 
 ```razor
 @page "/item/{Id}/card"
 @layout CardLayout
+@attribute [OpenToEveryAccount]
 
 <CardFrame HoursBack="@HoursBack" HoursAhead="@HoursAhead" Setpoints="@Setpoints" Layout="@Layout" Missing="item is null">
 	<Tile Name="@item!.Name" Address="@($"item/{Id}")" Big="..." Header="context.Header" Graph="@Build(context.Span)" />
@@ -406,6 +410,51 @@ Not proven against a real Home Assistant; check each before relying on it:
 | Cards from two apps work on one page | two apps' cards on one dashboard, both alive after 20 minutes | the two scripts have to share one session |
 | All apps have the same user, and `auth/current_user` answers it | compare the ids from two apps | a late change counts as an automation's or a person's; the value just set still decides first |
 | Hourly statistics exist for battery level and power | a 14-day graph has a line older than the recorder keeps details | the graph starts where the recorder does |
+
+## Coming from Adaptive Lighting or Adaptive Heating code
+
+**Razor gives no warning for a parameter a component does not have**: it compiles and fails when the page is drawn. Check every attribute on a library component against this.
+
+| There | Here |
+|---|---|
+| `Row`, `SettingRow`: `HouseText`, `Reverted` | `Row`: `DefaultText`, `OnRevert` |
+| `EntityPicker`, `EntityListPicker`: `OthersLabel` | gone |
+| `EntityPicker.DefaultEmptyNote` | gone: leave `EmptyNote` unset |
+| `StateChip`: `State`, `IsLeadIn`, `IsOff`, `Kelvin`, `ShowWord`, `Title` | `Chip`: `Kind`, `Word`, `Bare` |
+| `AdminOnly`, `InfoPopover`, `ThemePicker`, `ToTheDashboard` | `SettingsOnly`, `Info`, `ThemeSelect`, `ToTheStart` |
+| `ActivityFilters`: `RoomOptions`, `Room`, `RoomChanged`, `Chips`, `Toggle`, `Pending`, `PendingWord`, `ShowNew`, `HiddenNote`, `HiddenWhy`, `ShowEverything` | `Model`, `ItemsLabel`, `ShowItems`, `Chosen`; `ActivityList` does it all |
+| `ReportRow`: `Row` | `Report` |
+| `RoomTiles`: `Rooms`, `Hidden`, `GraphOf` | `Tiles`: `Heading`, `ChildContent`, `Help` |
+| `RoomTileView`: `Room` | `Tile`, one parameter per figure |
+| `Timeline`: `Model` | `Groups`, `Window`, `Now` |
+| `WorthKnowing`: `Model` | `RecentActivity`: `Reports` |
+| `LampCard` | `StatusCard`, same parameters |
+| `RoomGraphView`, `RoomHeadGraph`: `AreaId`, `LabelApart` | `GraphView`: `Graph`, `Under` |
+| `RoomCard`: `AreaId` | the app's card page around `CardFrame` |
+
+There is no counterpart to `AreaPicker`: the app keeps its own.
+
+### Type names the copied code already has
+
+A name defined in both gives CS0436 where the namespace is the same and CS0104 where a plain use could mean either. Delete the copy's own definition, or name the one meant.
+
+- `Adaptive.Engine`: `ActivityEntry`, `ActivityJournal`, `ActivityRecord`, `ActivityTimeline`, `AtomicJsonFile`, `CommandContext`, `CommandLog`, `EntityDomain`, `EntityIdExtensions`, `EntityObservableExtensions`, `EntityStateExtensions`, `HaContextExtensions`, `IActivityJournal`, `ILogLevelControl`, `JsonNoteFile`, `LabelMatch`, `NameExtensions`, `NoLogLevelControl`, `RegistryExtensions`, `RegistryLabel`, `StateChangeExtensions`
+- `Adaptive.HomeAssistant`: `ActionOutcome`, `ChangeOrigin`, `CoreApi`, `CoreConnection`, `HomeAssistantErrors`, `HomeAssistantLink`, `HomeAssistantWait`, `RegistryAnswer`, `ReplyFromTheCore`, `StartsTheEntityModel`, `TheHouseAsItIs`, `TriesEveryFiveSeconds`, `WhatIsHidden`
+- `Adaptive.Hosting`: `Administrators`, `DurableLogFile`, `IngressAuthenticationHandler`, `IngressBasePath`, `IngressIdentity`, `IsoTimestampLogging`, `OnlyTheIngress`, `SignedIn`, `WayIn`
+- `Adaptive.UI`: `ActivityCategory`, `ActivityDay`, `ActivityFilterChip`, `ActivityFilters`, `ActivityPageModel`, `ActivityView`, `AppVersion`, `Bang`, `CardLayout`, `Chip`, `DisplayRounding`, `EntityChooser`, `EntityGroup`, `EntityListPicker`, `EntityLookup`, `EntityOption`, `EntityPickList`, `EntityPicker`, `FeedbackUrl`, `Fold`, `GraphMark`, `GraphPoint`, `GraphSpan`, `GraphTick`, `IPageClock`, `Info`, `InfoSeverity`, `InfoSeverityClass`, `InvariantNumber`, `LabelOption`, `LabelPicker`, `NowCard`, `Pair`, `PresetChoice`, `PresetSlider`, `RawBrightnessStep`, `ReportRow`, `Row`, `SectionIndex`, `Stepper`, `ThemeSelect`, `TickRegion`, `TileHeader`, `Timeline`, `TransientMessage`, `TypedNumber`
+
+### Global usings
+
+The library's own do not reach the app. Code copied from either app expects these in the project that holds it, beside `ImplicitUsings`:
+
+```csharp
+global using System.Reactive.Linq;
+global using Microsoft.Extensions.Logging;
+global using NetDaemon.HassModel;
+global using NetDaemon.HassModel.Entities;
+global using Adaptive.Engine;
+global using Adaptive.HomeAssistant;
+```
 
 ## Looking at the pages
 

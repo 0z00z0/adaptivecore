@@ -4,7 +4,7 @@
 <Router AppAssembly="@Pages">
 	<Found Context="routeData">
 		@* Checked here and not by a link: a typed address and a live circuit both come through the router. *@
-		@if (routeData.PageType.IsDefined(typeof(NeedsSettingsAccessAttribute), inherit: false))
+		@if (!PageAccess.IsOpen(routeData.PageType, OpenAddresses))
 		{
 			<SettingsOnly>
 				<ChildContent>
@@ -37,4 +37,10 @@
 
 	[Parameter]
 	public Type Layout { get; set; } = typeof(AdaptiveLayout);
+
+	/// <summary>Open to every account although not marked, each written as in <c>@page</c>: for a copied page.</summary>
+	[Parameter]
+	public IReadOnlyList<string> OpenAddresses { get; set; } = [];
+
+	protected override void OnInitialized() => PageAccess.RequireOpenStart(Pages.GetTypes(), OpenAddresses);
 }
