@@ -177,4 +177,160 @@
 	<data name="StartingHelp" xml:space="preserve">
 		<value>Home Assistant er ikke ferdig startet. Meldingen forsvinner når den er det.</value>
 	</data>
+	<data name="Failed" xml:space="preserve">
+		<value>Feilet</value>
+	</data>
+	<data name="NeedsAttention" xml:space="preserve">
+		<value>Trenger tilsyn</value>
+	</data>
+	<data name="StoppedAt" xml:space="preserve">
+		<value>Ikke oppdatert siden {0}</value>
+	</data>
+	<data name="Timeline" xml:space="preserve">
+		<value>Tidslinje</value>
+	</data>
+	<data name="Quiet" xml:space="preserve">
+		<value>Rolig:</value>
+	</data>
+	<data name="RecentActivity" xml:space="preserve">
+		<value>Verdt å vite</value>
+	</data>
+	<data name="AllActivity" xml:space="preserve">
+		<value>All aktivitet</value>
+	</data>
+	<data name="House" xml:space="preserve">
+		<value>Huset</value>
+	</data>
+	<data name="AllItems" xml:space="preserve">
+		<value>Alt</value>
+	</data>
+	<data name="FilterItems" xml:space="preserve">
+		<value>Vis bare</value>
+	</data>
+	<data name="FilterCategories" xml:space="preserve">
+		<value>Vis disse kategoriene</value>
+	</data>
+	<data name="NewReportsOne" xml:space="preserve">
+		<value>1 ny melding, vis den</value>
+	</data>
+	<data name="NewReportsMany" xml:space="preserve">
+		<value>{0} nye meldinger, vis dem</value>
+	</data>
+	<data name="HiddenOne" xml:space="preserve">
+		<value>1 skjult</value>
+	</data>
+	<data name="HiddenMany" xml:space="preserve">
+		<value>{0} skjult</value>
+	</data>
+	<data name="Hidden" xml:space="preserve">
+		<value>Skjult</value>
+	</data>
+	<data name="HiddenByBoth" xml:space="preserve">
+		<value>De gjelder noe annet, eller hører til kategorier som er slått av.</value>
+	</data>
+	<data name="HiddenByItem" xml:space="preserve">
+		<value>De gjelder noe annet.</value>
+	</data>
+	<data name="HiddenByCategory" xml:space="preserve">
+		<value>De hører til kategorier som er slått av.</value>
+	</data>
+	<data name="ShowEverything" xml:space="preserve">
+		<value>Vis alt</value>
+	</data>
+	<data name="Today" xml:space="preserve">
+		<value>I dag</value>
+	</data>
+	<data name="Yesterday" xml:space="preserve">
+		<value>I går</value>
+	</data>
+	<data name="NoActivity" xml:space="preserve">
+		<value>Ingenting har skjedd ennå.</value>
+	</data>
+	<data name="ReportsOne" xml:space="preserve">
+		<value>1 melding</value>
+	</data>
+	<data name="ReportsMany" xml:space="preserve">
+		<value>{0} meldinger</value>
+	</data>
+	<data name="ReportsShownOf" xml:space="preserve">
+		<value>{0} av {1} meldinger</value>
+	</data>
+	<data name="Reports" xml:space="preserve">
+		<value>Meldinger</value>
+	</data>
+	<data name="ReportsHelp" xml:space="preserve">
+		<value>De siste {0} meldingene beholdes, også etter omstart.</value>
+	</data>
+	<data name="ByTheApp" xml:space="preserve">
+		<value>Av {0}</value>
+	</data>
+	<data name="ByPerson" xml:space="preserve">
+		<value>Av {0}</value>
+	</data>
+	<data name="ByAUser" xml:space="preserve">
+		<value>Av en bruker i Home Assistant</value>
+	</data>
+	<data name="ByAutomation" xml:space="preserve">
+		<value>Av automasjonen {0}</value>
+	</data>
+	<data name="ByAnAutomation" xml:space="preserve">
+		<value>Av en automasjon eller en annen app</value>
+	</data>
+	<data name="ByTheDevice" xml:space="preserve">
+		<value>På enheten, eller ukjent kilde</value>
+	</data>
+	<data name="DashboardCard" xml:space="preserve">
+		<value>Dashbordkort</value>
+	</data>
+	<data name="CardNotAdded" xml:space="preserve">
+		<value>Ikke lagt til</value>
+	</data>
+	<data name="CardAdded" xml:space="preserve">
+		<value>Lagt til</value>
+	</data>
+	<data name="CardUnavailable" xml:space="preserve">
+		<value>Home Assistant har dashbordressursene i en fil, så kortet kan ikke legges til herfra.</value>
+	</data>
+	<data name="CardAdd" xml:space="preserve">
+		<value>Legg til i Home Assistant</value>
+	</data>
+	<data name="CardRemove" xml:space="preserve">
+		<value>Fjern fra Home Assistant</value>
+	</data>
+	<data name="CardFailed" xml:space="preserve">
+		<value>Home Assistant godtok ikke endringen.</value>
+	</data>
+	<data name="CardHelp" xml:space="preserve">
+		<value>Gjør kortet tilgjengelig på alle dashbord. Last dashbordet på nytt, rediger det, legg til et kort og søk etter {0}.</value>
+	</data>
+	<data name="CardHoursBack" xml:space="preserve">
+		<value>Timer bakover</value>
+	</data>
+	<data name="CardHoursAhead" xml:space="preserve">
+		<value>Timer framover</value>
+	</data>
+	<data name="CardMarks" xml:space="preserve">
+		<value>Vis endringene i planen</value>
+	</data>
+	<data name="CardHeading" xml:space="preserve">
+		<value>Overskrift</value>
+	</data>
+	<data name="CardOneLine" xml:space="preserve">
+		<value>Én linje</value>
+	</data>
+	<data name="CardTwoLines" xml:space="preserve">
+		<value>To linjer</value>
+	</data>
+	<data name="CardChoose" xml:space="preserve">
+		<value>Velg hva kortet skal vise</value>
+	</data>
+	<data name="CardItemMissing" xml:space="preserve">
+		<value>Finnes ikke i appen</value>
+	</data>
+	<data name="CardAppNotRunning" xml:space="preserve">
+		<value>Appen kjører ikke</value>
+	</data>
+	<data name="CardAppCannotOpen" xml:space="preserve">
+		<value>Appen kan ikke åpnes</value>
+	</data>
 </root>

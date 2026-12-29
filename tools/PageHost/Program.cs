@@ -28,6 +28,16 @@ AdaptiveMenu menu = new(
 return TestPageHost.Run<Root>(args, app, builder =>
 {
 	builder.Services.AddSingleton(menu);
+	builder.Services.AddSingleton<MadeUpActivity>();
+	builder.Services.AddAdaptiveOverviews();
+	builder.Services.AddAdaptiveCard(new DashboardCardSettings
+	{
+		ElementType = "adaptive-example-card",
+		Name = () => "Adaptive Example",
+		Description = () => "Item tile",
+		ItemLabel = () => "Item",
+		Items = _ => [new CardItem("example", "Item A")]
+	});
 	builder.Services.AddSingleton(services => new JsonDocumentStore<ExampleDocument>(
 		document,
 		() => new ExampleDocument(20.5),

@@ -59,6 +59,8 @@ public static class HomeAssistantConnectionExtensions
 		services.AddSingleton(provider => new TheHouseAsItIs(entityId => options.Watches(provider, entityId)));
 		services.AddSingleton<WhatIsHidden>();
 		services.AddSingleton<CoreApi>();
+		services.AddSingleton<Logbook>();
+		services.AddSingleton<OwnCommands>();
 		services.AddSingleton(provider =>
 			new CoreConnection(
 				provider.GetRequiredService<IHomeAssistantRunner>(),
@@ -77,6 +79,9 @@ public static class HomeAssistantConnectionExtensions
 				provider.GetRequiredService<ILogger<StartsTheEntityModel>>(),
 				() =>
 				{
+					// Made here, so it knows the app's user before the first change is classified.
+					provider.GetRequiredService<OwnCommands>();
+
 					if (options.HouseRead is { } read && provider.GetRequiredService<TheHouseAsItIs>().Context is { } house)
 						read(provider, house);
 

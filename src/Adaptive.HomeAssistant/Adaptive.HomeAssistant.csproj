@@ -10,4 +10,8 @@
 		<PackageReference Include="NetDaemon.HassModel" Version="$(NetDaemonVersion)" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="Adaptive.Core.Tests" />
+	</ItemGroup>
+
 </Project>

@@ -1,0 +1,31 @@
+@page "/item/example/card"
+@layout CardLayout
+@inject TimeZoneInfo Zone
+
+<CardFrame HoursBack="@HoursBack" HoursAhead="@HoursAhead" Setpoints="@Setpoints" Layout="@Layout">
+	<Tile Name="Item A" Address="item/example" Big="21.5 °C" BigNote="set" Second="20.9 °C" SecondNote="now" Colour="#f5a623"
+		  Header="context.Header" Graph="@Build(context.Span)" />
+</CardFrame>
+
+@code {
+	[SupplyParameterFromQuery(Name = "hours_back")]
+	public string? HoursBack { get; set; }
+
+	[SupplyParameterFromQuery(Name = "hours_ahead")]
+	public string? HoursAhead { get; set; }
+
+	[SupplyParameterFromQuery]
+	public string? Setpoints { get; set; }
+
+	[SupplyParameterFromQuery]
+	public string? Layout { get; set; }
+
+	private Graph Build(GraphSpan span)
+	{
+		DateTimeOffset now = DateTimeOffset.UtcNow;
+
+		return Graph.Build(
+			[new GraphSeries(MadeUpData.Readings(now, span.Behind.TotalHours, 20, 1), GraphLook.Measured)],
+			new GraphAxis("°C"), null, now, span, Zone);
+	}
+}

@@ -499,6 +499,165 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 @font-face { font-family: "Red Hat Mono"; src: url("fonts/redhatmono/red-hat-mono-latin-wght-normal.woff2") format("woff2"); font-style: normal; font-weight: 400 700; font-display: swap; }
 /* ==== end F. Theme faces ==== */
 
+/* ==== O. Overviews: tiles, graph, timeline, activity and the dashboard card ==== */
+.tick, .tile .pct, .log time { font-variant-numeric: tabular-nums; }
+.sec-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; margin: 0 0 10px; font-family: var(--font-head); font-size: var(--t-lg); font-weight: var(--w-bold); letter-spacing: var(--ls-dis-s); }
+.sec-h small { font-family: var(--font-num); font-size: 12.5px; font-weight: var(--w-body); color: var(--ink-3); letter-spacing: 0; }
+
+.tl { --name: 170px; display: flex; flex-direction: column; font-size: var(--t-sm); }
+.tl-row { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); text-decoration: none; }
+.tl-name { display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 10px; white-space: nowrap; overflow: hidden; }
+.tl-name span { overflow: hidden; text-overflow: ellipsis; }
+.tl-track { position: relative; height: 34px; border-left: 1px solid var(--line-soft); border-top: 1px solid var(--line-soft); overflow: hidden; }
+.tl-axis .tl-track, .tl-band .tl-track { border-top: 0; }
+.tl-axis .tl-track { height: 22px; container-type: inline-size; }
+/* --away is the hour's distance from now in % of the track; the hour collapses where the now label would cover part of it. */
+.tl-axis .tick:not(.now) { max-width: clamp(0px, (var(--away) * 1cqw - 5ch - 5px) * 999, 10ch); overflow: hidden; }
+.tick { position: absolute; top: 3px; transform: translateX(-50%); font-family: var(--font-num); font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+/* The window's first and last hour sit on the track's edges; hung inwards so neither is clipped. */
+.tl-axis .tick:first-child { transform: none; }
+.tl-axis .tick:nth-last-child(2) { transform: translateX(-100%); }
+.tick.now { z-index: 1; padding: 0 3px; background: var(--surface); color: var(--ink); font-weight: var(--w-bold); }
+.hour { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-soft); }
+.tl-band .tl-track { height: 18px; }
+.band { position: absolute; top: 3px; bottom: 3px; overflow: hidden; background: var(--lampc); box-shadow: inset 0 0 0 1px var(--lamp-edge); }
+.band b { position: absolute; left: 6px; top: 0; font-size: 10.5px; line-height: 12px; font-weight: var(--w-bold); letter-spacing: 0.06em; text-transform: uppercase; color: var(--on-lamp); }
+.tl-group:not(:has(.lane)) .floor { display: none; }
+.floor { padding: 12px 0 4px; font-size: 11.5px; font-weight: var(--w-bold); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.blk { position: absolute; top: 8px; bottom: 8px; border-radius: 3px; }
+.blk-auto { background: var(--lampc, var(--auto)); box-shadow: inset 0 0 0 1px var(--lamp-edge); }
+.blk-dim { background: repeating-linear-gradient(135deg, var(--lampc, var(--warn)) 0 4px, transparent 4px 7px); box-shadow: inset 0 0 0 1.5px var(--lampc, var(--warn)), inset 0 0 0 1px var(--lamp-edge); }
+.blk-hand { background: var(--hand); }
+.blk-held { background: repeating-linear-gradient(135deg, var(--hand) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1.5px var(--hand); }
+.nowline { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); }
+.nextmark { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 2px solid var(--ink-2); border-radius: 50%; background: var(--surface); }
+.refuse { position: absolute; top: 9px; bottom: 9px; width: 2px; background: var(--ink-3); }
+.tl-quiet { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; padding: 10px 0 0; border-top: 1px solid var(--line-soft); font-size: var(--t-sm); color: var(--ink-3); }
+.tl-quiet a { text-decoration: none; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 112px; padding: 14px 16px; border-radius: var(--r-big); text-decoration: none; box-shadow: inset 0 0 0 1px var(--card-line); }
+.tile.dark { background: var(--room-off); color: var(--room-off-ink); }
+/* Lit with no reading to paint, as under a scene: plain surface, never the dark of an off item. */
+.tile.lit:not([style]) { background: var(--surface-2); }
+.tile.lit:not([style]) .lampdot { background: var(--ink-2); }
+.tile b { font-size: 17px; font-weight: var(--w-bold); }
+.tile .pct { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-top: auto; font-size: 24px; font-weight: var(--w-black); letter-spacing: var(--ls-dis); }
+.tile .pct small { font-size: 13px; font-weight: var(--w-med); color: var(--lit-ink-2); letter-spacing: 0; }
+.tile.dark .pct { font-size: 15px; font-weight: var(--w-semi); }
+
+.log { margin: 0; padding: 0; list-style: none; }
+.log li { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 1px 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: var(--t-sm); }
+.log li:first-child { border-top: 0; }
+.log time { grid-row: span 2; padding-top: 1px; font-family: var(--font-num); font-size: 12.5px; color: var(--ink-3); }
+.log a { text-decoration: none; }
+.log .why { grid-column: 2; font-size: var(--t-xs); color: var(--ink-3); }
+.d2-foot { margin: 8px 0 0; font-size: var(--t-xs); color: var(--ink-3); }
+.morelink { display: inline-block; margin-top: 8px; color: var(--accent); font-size: var(--t-sm); font-weight: var(--w-strong); text-decoration: none; }
+.app .morelink { color: var(--accent); }
+
+@media (max-width: 720px) {
+	.tl { --name: 112px; }
+	.tl-name { gap: 5px; }
+	/* Every other hour only: a phone track has room for about five labels. */
+	.tl-axis .tick:nth-child(even):not(.now) { display: none; }
+	.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.tile { min-height: 96px; padding: 12px; }
+	.tile b { font-size: 15px; }
+	.tile .pct { font-size: 20px; }
+	.tile .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ==== activity ==== */
+.act-controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 4px; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.room-select { padding: 6px 14px; border: 0; border-radius: var(--r-pill); background: var(--inset); color: var(--ink); font: inherit; font-size: var(--t-sm); }
+.cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border: 1px solid transparent; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: var(--t-sm); font-weight: var(--w-semi); }
+.cat[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.cat b { font-family: var(--font-num); font-size: 12px; font-weight: var(--w-med); color: var(--ink-3); }
+.cat[aria-pressed="true"] b { color: var(--bg); }
+.pending { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); font-size: var(--t-sm); font-weight: var(--w-strong); }
+.hidden-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.hidden-note > button { padding: 0; border: 0; background: none; color: var(--accent); font-size: var(--t-sm); font-weight: var(--w-strong); }
+
+.day { margin: 6px 0 0; font-size: 12px; font-weight: var(--w-bold); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.acts { margin: 0; padding: 0; list-style: none; }
+/* Grid items default to min-width:auto, which floors each one at its own content width regardless of its
+   track — a long description or item name then renders wider than its column and spills across the row
+   instead of wrapping inside it. min-width:0 on every text item below removes that floor; overflow-wrap
+   catches the one case wrapping at spaces cannot, a single long unbroken token such as an entity id. */
+.act { display: grid; grid-template-columns: 5.4em 8.5rem minmax(0, 1fr) minmax(0, auto); align-items: baseline; gap: 2px 16px; padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: var(--t-sm); }
+.act time { font-family: var(--font-num); font-size: 12.5px; color: var(--ink-3); }
+.act-room { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--w-strong); text-decoration: none; }
+.act-what { min-width: 0; overflow-wrap: break-word; }
+.act-why { min-width: 0; overflow-wrap: break-word; justify-self: end; color: var(--ink-3); font-size: var(--t-xs); }
+.act-foot { margin: 10px 0 0; color: var(--ink-3); font-size: var(--t-xs); }
+
+@media (max-width: 720px) {
+	.act { grid-template-columns: 5.6em minmax(0, 1fr); gap: 2px 10px; }
+	.act-room, .act-what, .act-why { grid-column: 2; }
+	.act-why { justify-self: start; }
+}
+/* ==== end activity ==== */
+
+/* An item's name on a lane, a report row and a tile's chip wraps where lighting cuts it with an ellipsis. */
+.tl-name { white-space: normal; }
+.tl-name span, .act-room, .tile .chip { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+
+/* ==== Tile graph ==== */
+.tile .pct small { font-size: 12px; }
+.rt-now { font-size: var(--t-sm); font-weight: var(--w-semi); font-variant-numeric: tabular-nums; }
+.rt-now small { font-weight: var(--w-body); color: var(--ink-3); }
+.rt-rate { font-size: var(--t-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rt-stopped { display: block; font-size: var(--t-xs); color: var(--ink); font-variant-numeric: tabular-nums; }
+.rt-stopped .bang { margin-right: 5px; vertical-align: -4px; }
+.rt-graph { display: block; width: 100%; }
+.rt-plot { position: relative; display: block; height: 104px; padding-left: 38px; padding-right: var(--right); }
+.rt-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rt-plot polyline, .rt-plot line { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.rt-air { stroke: var(--ink); stroke-width: 1.75; }
+.rt-dot { stroke-width: 4; }
+.rt-plan { stroke: var(--accent); stroke-width: 1.25; }
+.rt-ahead, .rt-est { stroke-dasharray: 3 3; }
+.rt-est { stroke: var(--ink-2); stroke-width: 1.25; }
+.rt-nowline { stroke: var(--line); stroke-width: 1; }
+.rt-y { position: absolute; left: 0; font-size: 10.5px; line-height: 1; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rt-top { top: 0; }
+.rt-bottom { bottom: 0; }
+.rt-x { container-type: inline-size; position: relative; display: block; height: 13px; margin: 3px var(--right) 0 38px; }
+.rt-x span { position: absolute; top: 0; transform: translateX(-50%); font-size: 10.5px; line-height: 1; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Too narrow for every label: every other one is left out. */
+@container (max-width: 130px) { .rt-x span:nth-child(even) { display: none; } }
+.rt-head { display: flex; width: 100%; gap: 2px 12px; }
+.head-one .rt-head { flex-wrap: wrap; align-items: center; }
+.head-two .rt-head { flex-direction: column; gap: 4px; }
+.rt-title, .rt-figures { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.rt-figures { gap: 2px 12px; }
+.rt-planned { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: var(--w-black); font-variant-numeric: tabular-nums; }
+.rt-planned small { font-size: 12px; font-weight: var(--w-med); color: var(--lit-ink-2); }
+.rt-sp { position: absolute; left: calc(38px + (100% - 38px - var(--right)) * var(--x) / 100); top: calc(var(--y) * 1%); width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px #fff; }
+.rt-sp-label { position: absolute; left: calc(38px + (100% - 38px - var(--right)) * var(--x) / 100); top: calc(var(--y) * 1%); font-size: 10px; line-height: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; transform: translate(6px, -135%); }
+.rt-sp-label.below { transform: translate(6px, 35%); }
+/* A second scale takes room on the right: the plot, the time axis and the marks all give it up. */
+.rt-graph { --right: 0px; }
+.rt-graph.two { --right: 46px; }
+.rt-area { stroke: none; fill: color-mix(in srgb, var(--ok) 28%, transparent); }
+.rt-right { left: auto; right: 0; text-align: right; }
+.rt-under { display: block; position: relative; margin: 2px var(--right) 0 38px; }
+/* ==== end Tile graph ==== */
+
+/* ==== Dashboard card ==== */
+/* The page is as tall as the tile, which the card sizes its frame to; Home Assistant's card draws the edge.
+   The card page's own head clears html and body the same way. */
+.app.item-card { min-height: 0; background: transparent; }
+.item-card .tile { border-radius: 0; box-shadow: none; }
+.item-card-missing { margin: 0; padding: 16px; color: var(--ink-2); }
+/* ==== end Dashboard card ==== */
+
+.head-graph .rt-plot { height: 220px; }
+/* ==== end O. Overviews ==== */
+
 /* ==== L. Text that wraps where it would be cut ==== */
 /* Screen text is never abbreviated, so a long fold summary wraps. */
 .fold-sum { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; text-align: right; }

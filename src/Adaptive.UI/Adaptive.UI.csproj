@@ -8,4 +8,13 @@
 		<ProjectReference Include="..\Adaptive.Hosting\Adaptive.Hosting.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<!-- Read at run time and put in an address; never served. -->
+		<EmbeddedResource Include="Card\dashboard-card.js" LogicalName="dashboard-card.js" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Adaptive.Core.Tests" />
+	</ItemGroup>
+
 </Project>

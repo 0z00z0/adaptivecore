@@ -1,3 +1,5 @@
 @namespace Adaptive.UI
+@inject AdaptiveAppSettings App
 <script src="@($"_content/Adaptive.UI/preset-slider.js?v={AppVersion.Token}")"></script>
 <script src="_framework/blazor.web.js"></script>
+<script src="@($"_content/Adaptive.UI/adaptive-frame.js?v={AppVersion.Token}")" data-slug="@App.Slug"></script>
