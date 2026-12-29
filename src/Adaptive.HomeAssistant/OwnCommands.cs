@@ -12,6 +12,7 @@ namespace Adaptive.HomeAssistant;
 public sealed class OwnCommands : IDisposable
 {
 	private static readonly TimeSpan DefaultWindow = TimeSpan.FromSeconds(8);
+	private static readonly TimeSpan AskAgainAfter = TimeSpan.FromMinutes(1);
 
 	private readonly TimeProvider _time;
 	private readonly CoreConnection? _core;
@@ -22,6 +23,7 @@ public sealed class OwnCommands : IDisposable
 
 	private volatile string? _ownUserId;
 	private int _askedOn;
+	private DateTimeOffset _askNotBefore;
 
 	public OwnCommands(CoreConnection core, TimeProvider time, ILogger<OwnCommands> logger)
 	{
@@ -147,10 +149,10 @@ public sealed class OwnCommands : IDisposable
 		return state is not null && landed(state);
 	}
 
-	// Once per connection; a question that failed is asked again at the next change.
+	// Once per connection; a question that failed is asked again at a change a minute or more later.
 	private void AskWhoTheAppIs()
 	{
-		if (_core is not { IsLive: true } core)
+		if (_core is not { IsLive: true } core || _time.GetUtcNow() < _askNotBefore)
 			return;
 
 		int connection = core.TimesOpened;
@@ -181,6 +183,8 @@ public sealed class OwnCommands : IDisposable
 			_logger?.LogWarning(failure, "Could not ask Home Assistant which user the app is.");
 		}
 
+		// Every change in the house comes past here, so a refusal is not asked about at each one.
+		_askNotBefore = _time.GetUtcNow() + AskAgainAfter;
 		Interlocked.Exchange(ref _askedOn, 0);
 	}
 }
