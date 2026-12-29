@@ -104,6 +104,7 @@ public static class AdaptiveAppExtensions
 
 		services.AddAntiforgery(options => options.Cookie.Name = app.CookieName);
 		services.AddRazorComponents().AddInteractiveServerComponents();
+		services.AddHostedService(provider => new NeedsTheMenu(provider));
 
 		return services;
 	}
@@ -140,6 +141,22 @@ public static class AdaptiveAppExtensions
 		zone = known ?? TimeZoneInfo.Local;
 
 		return found;
+	}
+
+	// Without it every page answers 500, and only once one is asked for.
+	private sealed class NeedsTheMenu(IServiceProvider services) : IHostedService
+	{
+		public Task StartAsync(CancellationToken cancellationToken)
+		{
+			// By name: the frame is in a project that builds on this one, and an app without it needs no menu.
+			if (Type.GetType("Adaptive.UI.AdaptiveMenu, Adaptive.UI") is { } menu && services.GetService(menu) is null)
+				throw new InvalidOperationException(
+					"No AdaptiveMenu is registered. Register one with services.AddSingleton(new AdaptiveMenu(icon, items)).");
+
+			return Task.CompletedTask;
+		}
+
+		public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 	}
 
 	private sealed class SaysTheZoneIsUnknown(string? named, ILogger logger) : IHostedService
