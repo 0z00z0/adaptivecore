@@ -31,7 +31,7 @@ public static class AdaptiveAppExtensions
 			options.ValidateScopes = true;
 		});
 
-		builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(app.IngressPort));
+		int port = Listen(builder, app.IngressPort);
 
 		// The container's zone database can be missing, and .NET then runs on UTC without saying so.
 		string? named = CoreApi.SupervisorZone();
@@ -50,7 +50,7 @@ public static class AdaptiveAppExtensions
 
 		services.AddSingleton(app);
 		services.AddSingleton(household);
-		services.AddSingleton(new WayIn(app.IngressPort));
+		services.AddSingleton(new WayIn(port));
 		services.AddSingleton<ILogLevelControl, SerilogLevelControl>();
 		services.AddHomeAssistantConnection(connection);
 
@@ -126,6 +126,25 @@ public static class AdaptiveAppExtensions
 		app.MapStaticAssets();
 
 		return app;
+	}
+
+	// The ingress reaches the app from another container, so only there does it listen beyond this machine.
+	private static int Listen(WebApplicationBuilder builder, int ingressPort)
+	{
+		if (CoreApi.IsUnderTheSupervisor())
+		{
+			builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(ingressPort));
+
+			return ingressPort;
+		}
+
+		// Kestrel opens these itself; a listener added in code would replace them.
+		if (builder.Configuration[WebHostDefaults.ServerUrlsKey]?.Split(';', StringSplitOptions.RemoveEmptyEntries) is [string first, ..])
+			return BindingAddress.Parse(first).Port;
+
+		builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(ingressPort));
+
+		return ingressPort;
 	}
 
 	private static async Task<JsonElement?> UsersAsync(CoreConnection core, CancellationToken token)

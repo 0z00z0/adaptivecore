@@ -24,11 +24,17 @@ public sealed class HomeAssistantConnectionOptions
 
 public static class HomeAssistantConnectionExtensions
 {
-	/// <summary>One connection for the life of the process, over the Supervisor's proxy, with the entity model on it.</summary>
+	/// <summary>One connection for the life of the process, over the Supervisor's proxy or to the address a local run gives, with the entity model on it.</summary>
 	public static IServiceCollection AddHomeAssistantConnection(this IServiceCollection services, HomeAssistantConnectionOptions options)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(options);
+
+		// Read here as well, so an address that cannot be used stops the start.
+		HomeAssistantAddress address = HomeAssistantAddress.Current();
+		(string coreHost, int corePort) = CoreApi.IsUnderTheSupervisor()
+			? (CoreConnection.CoreHost, CoreConnection.CorePort)
+			: (address.Host, address.Port);
 
 		services.TryAddSingleton(TimeProvider.System);
 		services.TryAddSingleton<IScheduler>(Scheduler.Default);
@@ -42,18 +48,18 @@ public static class HomeAssistantConnectionExtensions
 			new TriesEveryFiveSeconds(
 				provider.GetRequiredService<IHomeAssistantClient>(),
 				(pause, token) => Task.Delay(pause, provider.GetRequiredService<TimeProvider>(), token),
-				token => TriesEveryFiveSeconds.PortAnswersAsync(CoreConnection.CoreHost, CoreConnection.CorePort, token),
+				token => TriesEveryFiveSeconds.PortAnswersAsync(coreHost, corePort, token),
 				provider.GetRequiredService<HomeAssistantLink>().Refused,
 				provider.GetRequiredService<ILogger<TriesEveryFiveSeconds>>()));
 
 		// The client's HTTP half is never called, and still builds an address and a header from these.
 		services.Configure<HomeAssistantSettings>(settings =>
 		{
-			settings.Host = CoreConnection.SupervisorHost;
-			settings.Port = CoreConnection.SupervisorPort;
-			settings.Ssl = false;
-			settings.WebsocketPath = CoreConnection.SupervisorWebsocketPath;
-			settings.Token = CoreApi.SupervisorToken() ?? string.Empty;
+			settings.Host = address.Host;
+			settings.Port = address.Port;
+			settings.Ssl = address.Ssl;
+			settings.WebsocketPath = address.WebsocketPath;
+			settings.Token = address.Token ?? string.Empty;
 		});
 
 		services.AddSingleton(provider => new TheHouseAsItIs(entityId => options.Watches(provider, entityId)));
@@ -64,7 +70,7 @@ public static class HomeAssistantConnectionExtensions
 		services.AddSingleton(provider =>
 			new CoreConnection(
 				provider.GetRequiredService<IHomeAssistantRunner>(),
-				CoreApi.SupervisorToken,
+				HomeAssistantAddress.Current,
 				provider.GetRequiredService<TheHouseAsItIs>(),
 				provider.GetRequiredService<TimeProvider>(),
 				provider.GetRequiredService<ILogger<CoreConnection>>()));

@@ -67,7 +67,7 @@ app.Run();
 |---|---|---|
 | `Name`, `Slug`, `DocumentPath` | required | The slug never changes once released: the names below follow from it |
 | `WhoMayChange` | `Administrators` | or `Everyone` |
-| `IngressPort` | 8099 | the manifest's `ingress_port` |
+| `IngressPort` | 8099 | the manifest's `ingress_port`; see "Running it on a development machine" |
 | `KeyRingPath` | `/data/keys` | must survive an update, or open pages are logged out |
 | `Languages` | `en-GB`, `nb-NO` | the first is the fallback |
 | `CommandLogIsOn` | off | read before every line |
@@ -77,11 +77,21 @@ app.Run();
 | `EventType` | `adaptive_example_area` | |
 | `NotificationPrefix` | `adaptive_example_` | |
 
-`FeedbackAddress`, `EventType` and `NotificationPrefix` are held for the app and the pages; nothing here sends an event or a notification.
+`FeedbackAddress`, `EventType` and `NotificationPrefix` are held for the app and the pages; nothing here sends an event or a notification of its own accord.
 
 `AddAdaptiveApp` also registers Blazor Server, `TimeProvider`, `IScheduler` and the household's `TimeZoneInfo`, and makes an unsatisfiable registration fail the start. Settings are passed in code; no configuration section is read.
 
 - **`app.Run()` throws when a background service throws.** The library's own services catch what they can; the app's have to do the same.
+
+### Running it on a development machine
+
+The Supervisor is recognised by its `SUPERVISOR_TOKEN`. With it the app listens on every address, on `IngressPort`. Without it:
+
+- The app listens on this machine alone, `localhost` on `IngressPort`. An address in `ASPNETCORE_URLS`, `--urls` or `applicationUrl` in `launchSettings.json` replaces it; of several, only the first one's port is answered. Port 0 is refused.
+- **A wider address does not let others in**: a sender that is not this machine is still answered 403.
+- `HOME_ASSISTANT_URL`, such as `http://localhost:8123`, and `HOME_ASSISTANT_TOKEN`, a long-lived token made on the profile page in Home Assistant, are environment variables that connect the app straight to Home Assistant. Without the first there is no house. The Supervisor's token goes before both.
+- **The app then acts on the real house.**
+- Nobody is signed in, so only open pages show. The page host shows every page.
 
 ## Sign-in
 
@@ -94,17 +104,21 @@ app.Run();
 
 ## Home Assistant
 
-One connection through the Supervisor, on `SUPERVISOR_TOKEN`; no user and no long-lived token. It is retried every five seconds for ever.
+One connection through the Supervisor, on `SUPERVISOR_TOKEN`; no user and no long-lived token, except in a run on a development machine. It is retried every five seconds for ever.
 
 - `TheHouseAsItIs`: `Context` (`IHaContext`) and `Registry` (`IHaRegistry`), both `null` while there is no connection; `StateOf`, `About` (area, labels, device, hidden, integration), `EntityIdsInDomain`, `Reads` (everything watched).
 - Read the house through `TheHouseAsItIs`, and ask again each time. An injected `IHaContext` does not say whether the house has been read.
 - `CoreConnection`: `SomethingChanged` is raised on a background thread for each change to a watched entity and once the house is read; `IsOpen` says whether the house can be read; `AskAsync(command)` and `SendAsync(message)` send any websocket message.
 - `CoreApi.CallAsync(domain, action, entityId, fields, token)` calls an action and never throws: `Called`, `UnknownAction`, `Refused`, `Failed`. `CallSayingWhyAsync` adds Home Assistant's reason. A call made while the connection is down is lost, not queued.
-- `HomeAssistantLink`: `Wait` is `None`, `Unreachable` or `Starting`; `Changed` is raised on a background thread, so a page redraws through `InvokeAsync`.
+- `HomeAssistantLink`: `Wait` is `None`, `Unreachable` or `Starting`; `Changed` is raised on a background thread, so a page redraws as under "Languages".
 - `Watches` is asked for every entity in the house: read from something already in memory.
 - `HouseRead` runs once per connection, before `HomeAssistantLink` says the house is there; `HouseGone` runs when it goes.
 
 Helpers in `Adaptive.Engine`, on the two above: labels (`KnownLabels`, `LabelsOf`, `HasLabel`, `AreaHasLabel`, `LabelMatch`), areas and devices (`EntityIdsInArea`, `EntityIdsInAreaByDomain`, `FloorOf`, `DeviceOf`, `EntityIdsOnDevice`), states (`IsOn`, `StateAsDouble`, `AsUsableState`, `IsAvailable`, `AttrDouble`, `AttrString`), switching (`TurnOn`, `TurnOff`), changes (`WhenTurnsOn`, `WhenTurnsOff`). A plug's power sensor is found by its device: `DeviceOf` the plug, `EntityIdsOnDevice`, then the sensor whose `device_class` attribute is `power`.
+
+A `unique_id` has no helper: `About` and `Registry` do not carry it. `await core.AskAsync("config/entity_registry/list", token)` answers every entity in `Result`, a JSON array whose items have `entity_id`, `unique_id` and `platform`. A `unique_id` is unique only together with its `platform` and the entity's domain. Read it once per connection, not per page.
+
+Notifications: `context.NotifyPersistent(title, message, id)` raises one inside Home Assistant, and the same id replaces it. For the Companion app the library offers nothing, neither notifications, questions nor their answers: the app calls the `notify` action itself through `CoreApi`, and reads an answer from `Context.Events`.
 
 - **A label is stored and matched by id**, never by name. `IsOff` is not the opposite of `IsOn`: both are false for an unavailable entity.
 
@@ -124,6 +138,7 @@ store.Change(d => d with { Limit = 80 }, store.StampOf(shown.Limit), d => d.Limi
 - `Detail` is not a sentence for a person. The app has the words for each status.
 - `Read` gives a fresh copy. The previous file is kept as `.bak` and is read when the main one is damaged; `Fault` is set when neither can be read and the first-run document stands in.
 - `TDocument` compares by its JSON, so it holds only what is saved. `Changed` is raised after each write.
+- A `null` is written as `null`, so a choice a person removed is not read back as the property's default. An app that passes its own `options` decides this itself: `JsonNoteFile.CreateSerializerOptions()` leaves `null` out.
 - One process writes the file. An edit made in it by a person is respected as another writer's.
 - YAML is not handled, and neither is moving an old file format.
 
@@ -168,6 +183,14 @@ log.WriteFailure("switch.example", "turn_on", null, exception);
 
 - The browser decides, by language and not region; `no`, `nb` and `nn` all give `nb-NO`. Home Assistant's own language setting is not visible to an app.
 - The app's texts are its own `.resx` files: `Words.resx` in en-GB and `Words.nb-NO.resx`, read with `IStringLocalizer<Words>`. The class `Words` has to be in the namespace that matches the file's folder, or every text shows as its key.
+- **A redraw asked for on a background thread is in the process's language, not the reader's.** A page keeps the reader's in a field and draws with it; the library's own components do the same.
+
+```csharp
+private readonly ReaderCulture _reader = new();
+
+private void Redraw() => _ = InvokeAsync(() => _reader.Run(StateHasChanged));
+```
+
 - `Adaptive.UI` brings its own texts in both languages; the other projects hold no text for a person. Log lines are English.
 
 ## Pages
@@ -236,7 +259,7 @@ Never, for every component: reads or writes a settings document, calls an action
 | `Row` | `Label`*, `Value`*, `ChildContent`*, `Help`, `Severity`, `IsOwn`, `DefaultText`, `IsWide`, `IsPer`, `IsEditing`, `OnToggleEdit`, `OnRevert` | inside `<div class="rows">`; `DefaultText` with `IsOwn` shows the way back |
 | `Pair` | `Name`*, `Word`*, `WordKind`* (`on` `ok` `off` `plain`), `Options`*, `Current` (0), `OnSelect`, `Help`, `ShowStatus` (true) | |
 | `Info` | `Label`*, `ChildContent`, `Severity` (`Neutral` `Warn` `Bad`) | draws nothing without content; one open at a time |
-| `Chip` | `Kind`*, `Word`*, `Bare` | |
+| `Chip` | `Kind`* (`auto` `dim` `hand` `idle` `ok`), `Word`*, `Bare` | the kind without `st-`; any other gives a chip with no colour |
 | `Bang` | `Kind`* (`warn` `bad`), `Title`* | |
 | `TickRegion` | `Clock`* (`IPageClock`: `Now`, `Tick`), `ChildContent` | redraws each tick; the app supplies the clock and raises it on the render thread |
 | `Stepper` | `Value`*, `Text`*, `Label`*, `ValueChanged`, `Unit`, `Step` (1), `Min` (0), `Max`, `IsOwn` | a range spanning three decades is a number box, which refuses and never clamps |
@@ -249,6 +272,8 @@ Never, for every component: reads or writes a settings document, calls an action
 | `SaveBar` | `Visible`*, `Clock`*, `Busy`, `Problem`, `Confirmation` (`TransientMessage`), `OnSave`, `OnDiscard` | never decides `Visible`: redraw the page when a confirmation runs out |
 | `LeaveGuard` | `Unsaved`*, `Question` | asks on a link and on a reload; leaves when the browser cannot answer |
 | `ConnectionNotice` | `ChildContent` | says why the house is not there; nothing otherwise |
+
+The class `sr-only` hides a text from the screen and leaves it to screen readers.
 
 A text left unset is the library's own, in the reader's language. Wording for a person is the caller's everywhere else.
 
@@ -306,13 +331,13 @@ Graph graph = Graph.Build(
 
 ### Timeline
 
-`TimeWindow.Around(now, back, ahead, zone)`; `TimelineGroup(Heading, Lanes)`; `TimelineLane(Key, Name, Address, Stretches, Moments, Title, ChipKind, ChipWord, Warns)`; `TimelineStretch(From, To, Kind, Colour, Title)` with `Kind` `On` `Fading` `Hand` `Held`; `TimelineMoment(At, Title)`, a tick in the past and a ring ahead. `TimelineLane.StretchesOf(states, now, state => ...)` makes stretches from recorded states; `null` from the function draws nothing.
+`TimeWindow.Around(now, back, ahead, zone)`; `TimelineGroup(Heading, Lanes)`; `TimelineLane(Key, Name, Address, Stretches, Moments, Title, ChipKind, ChipWord, Warns)`; `ChipKind` is a `Chip` kind; `TimelineStretch(From, To, Kind, Colour, Title)` with `Kind` `On` `Fading` `Hand` `Held`; `TimelineMoment(At, Title)`, a tick in the past and a ring ahead. `TimelineLane.StretchesOf(states, now, state => ...)` makes stretches from recorded states; `null` from the function draws nothing.
 
 ### History
 
 `RecordedHistory`: `Values(entityId, from, attribute)` gives `HistorySample(At, double? Value)`, `States(entityId, from)` gives `HistoryState(At, string? State)`.
 
-- **Both answer at once with what is held**, empty the first time. `Changed` is raised on a background thread when a read lands: redraw through `InvokeAsync`.
+- **Both answer at once with what is held**, empty the first time. `Changed` is raised on a background thread when a read lands: redraw as under "Languages".
 - The first sample can be older than `from`: it is the value held at that moment. `null` is unavailable, unknown or not a number.
 - **An attribute that `Attributes` does not name is all gaps.**
 - `Longest` (72 hours) limits `from`, the dashboard card's graph included. Beyond 72 hours a state's numbers are hourly averages from the recorder's statistics; attributes and states, and entities without statistics, come from history, which keeps only what the recorder keeps.

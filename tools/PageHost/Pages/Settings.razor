@@ -2,6 +2,7 @@
 @implements IPageClock
 @implements IDisposable
 @inject JsonDocumentStore<ExampleDocument> Document
+@inject HomeAssistantLink Link
 
 
 <PageTitle>SaveBar</PageTitle>
@@ -9,6 +10,8 @@
 <h1 class="pagetitle">SaveBar</h1>
 
 <ConnectionNotice />
+
+<p><button type="button" @onclick="Lose">ConnectionNotice</button></p>
 
 <SettingsTabs Items="_tabs" Current="@_current" OnShow="Show" />
 
@@ -75,6 +78,15 @@ else
 	}
 
 	public void Dispose() => _timer?.Dispose();
+
+	// From a bare background thread, as a real connection says it.
+	private void Lose() => ThreadPool.UnsafeQueueUserWorkItem(_ =>
+	{
+		if (Link.Wait == HomeAssistantWait.None)
+			Link.HasGone();
+		else
+			Link.CameUp();
+	}, null);
 
 	private void Show(string id) => _current = id;
 

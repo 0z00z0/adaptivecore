@@ -73,7 +73,7 @@ public sealed class CoreConnection : BackgroundService
 		new(false, ReplyFromTheCore.NoConnection, "The connection to Home Assistant is not open.");
 
 	private readonly IHomeAssistantRunner _runner;
-	private readonly Func<string?> _token;
+	private readonly Func<HomeAssistantAddress> _address;
 	private readonly TheHouseAsItIs _house;
 	private readonly TimeProvider _time;
 	private readonly ILogger<CoreConnection> _logger;
@@ -83,13 +83,13 @@ public sealed class CoreConnection : BackgroundService
 
 	public CoreConnection(
 		IHomeAssistantRunner runner,
-		Func<string?> token,
+		Func<HomeAssistantAddress> address,
 		TheHouseAsItIs house,
 		TimeProvider time,
 		ILogger<CoreConnection> logger)
 	{
 		_runner = runner ?? throw new ArgumentNullException(nameof(runner));
-		_token = token ?? throw new ArgumentNullException(nameof(token));
+		_address = address ?? throw new ArgumentNullException(nameof(address));
 		_house = house ?? throw new ArgumentNullException(nameof(house));
 		_time = time ?? throw new ArgumentNullException(nameof(time));
 		_logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -223,12 +223,14 @@ public sealed class CoreConnection : BackgroundService
 		{
 			try
 			{
+				HomeAssistantAddress address = _address();
+
 				await _runner.RunAsync(
-					SupervisorHost,
-					SupervisorPort,
-					ssl: false,
-					_token() ?? string.Empty,
-					SupervisorWebsocketPath,
+					address.Host,
+					address.Port,
+					address.Ssl,
+					address.Token ?? string.Empty,
+					address.WebsocketPath,
 					WaitBeforeTryingAgain,
 					stoppingToken).ConfigureAwait(false);
 			}

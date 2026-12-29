@@ -30,10 +30,12 @@
 	[Parameter]
 	public RenderFragment? ChildContent { get; set; }
 
+	private readonly ReaderCulture _reader = new();
+
 	protected override void OnInitialized() => Link.Changed += Redraw;
 
 	public void Dispose() => Link.Changed -= Redraw;
 
 	// Raised on a background thread.
-	private void Redraw() => _ = InvokeAsync(StateHasChanged);
+	private void Redraw() => _ = InvokeAsync(() => _reader.Run(StateHasChanged));
 }

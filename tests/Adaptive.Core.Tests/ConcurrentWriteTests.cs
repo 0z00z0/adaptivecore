@@ -82,8 +82,18 @@ public sealed class ConcurrentWriteTests : IDisposable
 		Assert.Equal(1, _store.Read().First);
 	}
 
+	[Fact]
+	public void A_removed_choice_stays_removed()
+	{
+		_store.Change(document => document with { Choice = null });
+
+		Assert.Null(_store.Read().Choice);
+	}
+
 	public sealed record Example
 	{
+		public string? Choice { get; init; } = "default";
+
 		public int First { get; init; }
 
 		public int Second { get; init; }

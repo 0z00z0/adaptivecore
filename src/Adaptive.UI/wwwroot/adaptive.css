@@ -310,7 +310,7 @@ body { color: var(--ink); font-family: var(--font-body); font-size: var(--t-md);
 .fold-title { font-family: var(--font-head); font-weight: var(--w-bold); font-size: var(--t-lg); line-height: 1.15; letter-spacing: var(--ls-dis-s); }
 .fold-count { flex: none; min-width: 22px; padding: 0 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font-size: var(--t-xs); font-weight: var(--w-bold); line-height: 20px; text-align: center; }
 .fold-end { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
-.fold-sum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-family: var(--font-num); font-size: 12.5px; }
+.fold-sum { min-width: 0; color: var(--ink-3); font-family: var(--font-num); font-size: 12.5px; }
 .fold.open .fold-sum { display: none; }
 .chev { flex: none; width: 9px; height: 9px; margin: 0 6px 4px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); }
 .fold.open > .fold-head .chev { transform: rotate(-135deg); margin: 4px 6px 0; }
@@ -340,7 +340,6 @@ body { color: var(--ink); font-family: var(--font-body); font-size: var(--t-md);
 
 @media (max-width: 720px) {
 	.info-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; }
-	.fold-sum { max-width: 42vw; }
 	.pair { width: 100%; border-radius: min(22px, var(--r-big)); padding: 6px 6px 6px 14px; }
 	.pair-btns { flex: 1 1 100%; }
 	.pair-btns button { flex: 1; }
@@ -354,7 +353,9 @@ body { color: var(--ink); font-family: var(--font-body); font-size: var(--t-md);
 	.row { padding: 10px 12px; }
 	.row.editing { grid-column: 1 / -1; }
 	.row-value { font-size: 16px; }
-	.fold-head { padding: 14px 16px; }
+	/* A summary with no room beside the title goes under it, rather than being pressed to one character a line. */
+	.fold-head { padding: 14px 16px; flex-wrap: wrap; }
+	.fold-end { max-width: 100%; }
 	.fold-title { font-size: 20px; }
 	.fold-body { padding: 0 14px 16px; }
 }
@@ -659,8 +660,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 /* ==== end O. Overviews ==== */
 
 /* ==== L. Text that wraps where it would be cut ==== */
+/* Read out and never drawn. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Screen text is never abbreviated, so a long fold summary wraps. */
-.fold-sum { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; text-align: right; }
+.fold-sum { overflow-wrap: anywhere; text-align: right; }
 /* A long unbroken value runs past a narrow phone, so a fact wraps. */
 .facts dd { white-space: normal; overflow-wrap: anywhere; }
 /* Settings sub-menu: every item in full ink with a visible rule under it; the open one in accent, underlined in accent. */
