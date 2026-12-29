@@ -26,7 +26,7 @@ public static class AdaptiveHistoryExtensions
 		ArgumentNullException.ThrowIfNull(options);
 
 		services.AddSingleton(options);
-		services.AddSingleton<RecordedHistory>();
+		services.AddSingleton(RecordedHistory.For);
 
 		return services;
 	}
@@ -79,6 +79,21 @@ public sealed class RecordedHistory
 		_time = time ?? throw new ArgumentNullException(nameof(time));
 		_options = options ?? throw new ArgumentNullException(nameof(options));
 		_logger = logger ?? throw new ArgumentNullException(nameof(logger));
+	}
+
+	// A host of pages has no connection, and then nothing is ever asked.
+	internal static RecordedHistory For(IServiceProvider services)
+	{
+		CoreConnection? core = services.GetService<CoreConnection>();
+		Task<ReplyFromTheCore> none = Task.FromResult(new ReplyFromTheCore(false, ReplyFromTheCore.NoConnection, null));
+
+		return new RecordedHistory(
+			question => core?.SendAsync(question, CancellationToken.None) ?? none,
+			question => core?.SendAsync(question, CancellationToken.None) ?? none,
+			() => core is { IsLive: true },
+			services.GetRequiredService<TimeProvider>(),
+			services.GetRequiredService<RecordedHistoryOptions>(),
+			services.GetRequiredService<ILogger<RecordedHistory>>());
 	}
 
 	/// <summary>Raised on a background thread when a read has landed.</summary>

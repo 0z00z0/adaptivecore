@@ -314,6 +314,7 @@ Graph graph = Graph.Build(
 - **An attribute that `Attributes` does not name is all gaps.**
 - `Longest` (72 hours) limits `from`, the dashboard card's graph included. Beyond 72 hours a state's numbers are hourly averages from the recorder's statistics; attributes and states, and entities without statistics, come from history, which keeps only what the recorder keeps.
 - Read again every five minutes while asked for; dropped after an hour unasked. A failed read keeps what is held.
+- In the page host it answers nothing: hand the pages made-up samples there.
 
 ### Own switching and who changed something
 
@@ -321,7 +322,7 @@ Graph graph = Graph.Build(
 
 ```csharp
 own.ExpectState("switch.example", "on");                  // or Expect(id, state => ..., window), or ExpectAnything(id)
-await api.CallAsync("switch", "turn_on", "switch.example", null, token);
+await api.CallAsync("switch", "turn_on", "switch.example", new Dictionary<string, object?>(), token);
 
 ChangeOrigin origin = own.Classify(change);               // for each StateChange
 if (own.IsManual(origin, automationsCount: false)) { }
@@ -414,7 +415,7 @@ A console project in the app's `tools` folder, SDK `Microsoft.NET.Sdk.Web`, refe
 return TestPageHost.Run<ExampleRoot>(args, settings, builder => { /* a made-up house */ });
 ```
 
-The app registers its `AdaptiveMenu` here too. http://localhost:5299, or `--port`; `--account ordinary` for an account that may not change settings; `--language nb-NO`; `--wait starting` or `unreachable`. It never contacts Home Assistant, and `CoreConnection`, `TheHouseAsItIs` and the logs are not registered.
+The app registers its `AdaptiveMenu` here too. http://localhost:5299, or `--port`; `--account ordinary` for an account that may not change settings; `--language nb-NO`; `--wait starting` or `unreachable`. It never contacts Home Assistant, and `CoreConnection`, `TheHouseAsItIs`, `StateStoreRegistry`, `OwnCommands`, `Logbook` and the logs are not registered: an `ActivityRecord` there has no journal.
 
 - **A page that is drawn is not a page that works.** Check that `window.Blazor` exists in the browser.
 - `blazor.web.js` answers 404 when an app is run from its build output outside Development. Publish it first, or use the page host.
