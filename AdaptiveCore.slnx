@@ -5,6 +5,7 @@
     <Project Path="src/Adaptive.Hosting/Adaptive.Hosting.csproj" />
     <Project Path="src/Adaptive.Storage/Adaptive.Storage.csproj" />
     <Project Path="src/Adaptive.TestHost/Adaptive.TestHost.csproj" />
+    <Project Path="src/Adaptive.UI/Adaptive.UI.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Adaptive.Copy/Adaptive.Copy.csproj" />

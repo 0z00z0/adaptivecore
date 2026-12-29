@@ -3,7 +3,7 @@
 This guide is complete for adoption: reading the source is not needed, and a missing part is a fault in the guide.
 
 AdaptiveCore gives a Home Assistant app its sign-in, its connection to Home Assistant, its storage, its log, its
-languages, a host for looking at pages on a development machine, and packaging. .NET 11, no NetDaemon host.
+languages, its shared pages, a host for looking at them on a development machine, and packaging. .NET 11, no NetDaemon host.
 
 ## Copying it in
 
@@ -29,6 +29,7 @@ dotnet run --project tools/Adaptive.Copy -- check <app>/addon/src/AdaptiveCore
 | `Adaptive.Storage` | `Adaptive.Engine` | settings document, notes, command log | |
 | `Adaptive.HomeAssistant` | `Adaptive.HomeAssistant` | connection, entity model, actions | Extensions |
 | `Adaptive.Hosting` | `Adaptive.Hosting` | sign-in, log, languages, the app's start | HomeAssistant, Storage |
+| `Adaptive.UI` | `Adaptive.UI` | frame, themes, controls, pickers, settings parts | Hosting |
 | `Adaptive.TestHost` | `Adaptive.TestHost` | pages without Home Assistant | Hosting |
 
 ## Starting an app
@@ -97,7 +98,7 @@ app.Run();
 One connection through the Supervisor, on `SUPERVISOR_TOKEN`; no user and no long-lived token. It is retried every five seconds for ever.
 
 - `TheHouseAsItIs`: `Context` (`IHaContext`) and `Registry` (`IHaRegistry`), both `null` while there is no connection; `StateOf`, `About` (area, labels, device, hidden, integration), `EntityIdsInDomain`, `Reads` (everything watched).
-- **Never inject `IHaContext`**: a page's own instance has empty caches. Always go through `TheHouseAsItIs`, and ask again each time.
+- Read the house through `TheHouseAsItIs`, and ask again each time. An injected `IHaContext` does not say whether the house has been read.
 - `CoreConnection`: `SomethingChanged` is raised on a background thread for each change to a watched entity and once the house is read; `IsOpen` says whether the house can be read; `AskAsync(command)` and `SendAsync(message)` send any websocket message.
 - `CoreApi.CallAsync(domain, action, entityId, fields, token)` calls an action and never throws: `Called`, `UnknownAction`, `Refused`, `Failed`. `CallSayingWhyAsync` adds Home Assistant's reason. A call made while the connection is down is lost, not queued.
 - `HomeAssistantLink`: `Wait` is `None`, `Unreachable` or `Starting`; `Changed` is raised on a background thread, so a page redraws through `InvokeAsync`.
@@ -168,7 +169,94 @@ log.WriteFailure("switch.example", "turn_on", null, exception);
 
 - The browser decides, by language and not region; `no`, `nb` and `nn` all give `nb-NO`. Home Assistant's own language setting is not visible to an app.
 - The app's texts are its own `.resx` files: `Words.resx` in en-GB and `Words.nb-NO.resx`, read with `IStringLocalizer<Words>`. The class `Words` has to be in the namespace that matches the file's folder, or every text shows as its key.
-- The projects above hold no text for a person. Log lines are English.
+- `Adaptive.UI` brings its own texts in both languages; the other projects hold no text for a person. Log lines are English.
+
+## Pages
+
+`Adaptive.UI`: add it to the `copy` command, reference it from the app, and put `@using Adaptive.UI` in `_Imports.razor`.
+
+The whole root component:
+
+```razor
+@using System.Globalization
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.Name">
+
+<AdaptiveHead>
+	<link rel="icon" href="data:," />
+</AdaptiveHead>
+
+<body>
+	<Routes @rendermode="InteractiveServer" />
+	<AdaptiveScripts />
+</body>
+
+</html>
+```
+
+`@rendermode="InteractiveServer"` needs `@using static Microsoft.AspNetCore.Components.Web.RenderMode`. `Routes.razor`:
+
+```razor
+<AdaptiveRouter Pages="typeof(Routes).Assembly" />
+```
+
+In `Program.cs`, after `AddAdaptiveApp`:
+
+```csharp
+builder.Services.AddAdaptiveOffers();   // only where EntityOffers is used
+builder.Services.AddSingleton(new AdaptiveMenu(
+	new MarkupString("<circle cx=\"12\" cy=\"12\" r=\"8\" />"),
+	[
+		new MenuItem("", () => words["Rooms"], new MarkupString("<path d=\"M4 11 L12 4 L20 11 V20 H4 Z\" />")),
+		new MenuItem("settings", () => words["Settings"], new MarkupString("<path d=\"M4 7 H20 M4 17 H20\" />"), NeedsSettingsAccess: true)
+	]));
+```
+
+- The app supplies the menu (required), its own stylesheets and favicon as content of `AdaptiveHead`, and its pages. Without a favicon the browser asks for one and gets 404.
+- Icons are the inside of a 24 by 24 SVG drawing. A menu title is asked on every draw; `words` stands for the app's own lookup.
+- `AdaptiveRouter`: `Pages` required, `Layout` default `AdaptiveLayout`. A page with `@attribute [NeedsSettingsAccess]` sends an account without access to the start page. **The attribute does not protect a write**: handlers ask `SettingsAccess` themselves.
+- An unknown address says "Not found" when reached inside the app; typed into the browser it is an empty 404.
+- Every link is relative. The menu marks the longest address the path starts with; any other page marks the start item.
+- The theme is stored in the browser under `{Slug}-theme`. `?theme=light` or `dark` overrides it for that page, storing nothing.
+- A Debug build asks for `_framework/dotnet-browser-tools/hot-reload-settings.json` and gets 404; a published one does not.
+
+### Components
+
+Never, for every component: reads or writes a settings document, calls an action, or keeps a value the page did not hand back to it. Values are controlled: bind them.
+
+| Component | Parameters (`*` required; default) | Note |
+|---|---|---|
+| `AdaptiveLayout` | none | top bar, menu, theme picker, feedback link where `FeedbackAddress` is set; a tab bar on a phone |
+| `ThemeSelect`, `ToTheStart` | none | already inside the layout and the router |
+| `SettingsOnly` | `ChildContent`, `Otherwise` | draws nothing until the account is known |
+| `Fold` | `Id`*, `Title`*, `ChildContent`*, `Open` (false), `OpenChanged`, `Summary`, `Count`, `CountTitle`, `BangKind`, `BangTitle`, `Class` | |
+| `SectionIndex` | `Items`* (`SectionIndex.Item(Id, Title, Count, BangKind, BangTitle)`), `OnJump` | the page opens the fold itself |
+| `Row` | `Label`*, `Value`*, `ChildContent`*, `Help`, `Severity`, `IsOwn`, `DefaultText`, `IsWide`, `IsPer`, `IsEditing`, `OnToggleEdit`, `OnRevert` | inside `<div class="rows">`; `DefaultText` with `IsOwn` shows the way back |
+| `Pair` | `Name`*, `Word`*, `WordKind`* (`on` `ok` `off` `plain`), `Options`*, `Current` (0), `OnSelect`, `Help`, `ShowStatus` (true) | |
+| `Info` | `Label`*, `ChildContent`, `Severity` (`Neutral` `Warn` `Bad`) | draws nothing without content; one open at a time |
+| `Chip` | `Kind`*, `Word`*, `Bare` | |
+| `Bang` | `Kind`* (`warn` `bad`), `Title`* | |
+| `TickRegion` | `Clock`* (`IPageClock`: `Now`, `Tick`), `ChildContent` | redraws each tick; the app supplies the clock and raises it on the render thread |
+| `Stepper` | `Value`*, `Text`*, `Label`*, `ValueChanged`, `Unit`, `Step` (1), `Min` (0), `Max`, `IsOwn` | a range spanning three decades is a number box, which refuses and never clamps |
+| `PresetSlider` | `Options`* (`PresetChoice(Value, Label)`), `Value`, `ValueChanged` (`double?`, `null` asks for the default), `Inheritable`, `DefaultValue`, `AtDefault`, `DefaultLabel`, `Decimals` (0), `Unit`, `ShowStepWording`, `Label`, `AriaLabel`, `Mark`, `Mixed`, `FineAdjustable` | `FineAdjustable` is for brightness in per cent only |
+| `EntityPicker` | `Value`, `ValueChanged`, `Options`, `Others`, `CurrentAreaId`, `Lookup`, `NoneLabel`, `EmptyNote`, `Placeholder`, `Id` | with nothing to offer it is a text box |
+| `EntityListPicker` | as `EntityPicker` with a list in `Value`, plus `EmptyLabel`, `AddLabel`, `AnyText`; no `NoneLabel` | |
+| `LabelPicker` | `Value`, `ValueChanged`, `Options` (`LabelOption(Id, Name)`), `AllowNone` (true), `NoneLabel`, `EmptyNote`, `UnknownNote`, `Id` | stores the label's id |
+| `EntityChooser` | `Text`*, `Picked`, `Options`, `Others`, `Value`, `Hint`, `NoneLabel`, `CurrentAreaId`, `AnyText`, `Id` | the button and list inside the two entity pickers |
+| `SettingsTabs` | `Items`* (`SettingsTab(Id, Title)`), `Current`*, `OnShow` | links `settings?section={Id}`; the page reads the query on load |
+| `SaveBar` | `Visible`*, `Clock`*, `Busy`, `Problem`, `Confirmation` (`TransientMessage`), `OnSave`, `OnDiscard` | never decides `Visible`: redraw the page when a confirmation runs out |
+| `LeaveGuard` | `Unsaved`*, `Question` | asks on a link and on a reload; leaves when the browser cannot answer |
+| `ConnectionNotice` | `ChildContent` | says why the house is not there; nothing otherwise |
+
+A text left unset is the library's own, in the reader's language. Wording for a person is the caller's everywhere else.
+
+### What the pickers offer
+
+`EntityOffers`, scoped, from `AddAdaptiveOffers()`: `InDomains(domains)`, `WithDeviceClass(domain, classes)`, `DeviceClassesIn(domain)`, `Labels()`, `NameOf(id)`, `Knows(id)`, `Lookup`. An `EntityOption` is `(EntityId, FriendlyName, AreaName, AreaId)`. An unread house gives empty lists. It does not discover what belongs to a room, and it does not redraw a page: ask again when `CoreConnection.SomethingChanged` or `HomeAssistantLink.Changed` says so. The page host registers no offers: give the pickers made-up lists there.
+
+### Helpers
+
+`InvariantNumber.Format(value, decimals)` for attributes, CSS and JSON; `DisplayRounding.Whole` and `WholeLit`; `NumberEntry.Read(typed, min, max)`; `EntityPickList.Groups`; `TransientMessage.For(text, from, lingers)`; `AppVersion.Text` and `Token`; `JsFault.IsSurvivable(e)` in the `catch` around every script call.
 
 ## Looking at the pages
 
@@ -178,7 +266,7 @@ A console project in the app's `tools` folder, SDK `Microsoft.NET.Sdk.Web`, refe
 return TestPageHost.Run<ExampleRoot>(args, settings, builder => { /* a made-up house */ });
 ```
 
-http://localhost:5299, or `--port`; `--account ordinary` for an account that may not change settings; `--language nb-NO`; `--wait starting` or `unreachable`. It never contacts Home Assistant, and `CoreConnection`, `TheHouseAsItIs` and the logs are not registered.
+The app registers its `AdaptiveMenu` here too. http://localhost:5299, or `--port`; `--account ordinary` for an account that may not change settings; `--language nb-NO`; `--wait starting` or `unreachable`. It never contacts Home Assistant, and `CoreConnection`, `TheHouseAsItIs` and the logs are not registered.
 
 - **A page that is drawn is not a page that works.** Check that `window.Blazor` exists in the browser.
 - `blazor.web.js` answers 404 when an app is run from its build output outside Development. Publish it first, or use the page host.

@@ -1,0 +1,113 @@
+@page "/settings"
+@attribute [NeedsSettingsAccess]
+@implements IPageClock
+@implements IDisposable
+@inject JsonDocumentStore<ExampleDocument> Document
+
+
+<PageTitle>SaveBar</PageTitle>
+
+<h1 class="pagetitle">SaveBar</h1>
+
+<ConnectionNotice />
+
+<SettingsTabs Items="_tabs" Current="@_current" OnShow="Show" />
+
+@if (_current == "a")
+{
+	<div class="rows">
+		<Row Label="Stepper" Value="@Written(_value)" IsWide="true">
+			<Stepper Value="_value" ValueChanged="Change" Text="@Written(_value)" Label="Stepper" Step="0.5" Max="100" />
+		</Row>
+	</div>
+}
+else
+{
+	<p>light.example_1</p>
+}
+
+<p><a href="room/example">Room A</a></p>
+
+<LeaveGuard Unsaved="Unsaved" />
+
+<SaveBar Visible="@(Unsaved || _problem is not null || _saved.IsShownAt(Now))" Problem="@_problem" Confirmation="_saved" Clock="this"
+		 OnSave="Save" OnDiscard="Load" />
+
+@code {
+	private static readonly IReadOnlyList<SettingsTab> _tabs = [new("a", "A"), new("b", "B")];
+
+	private System.Threading.Timer? _timer;
+	private ExampleDocument _shown = default!;
+	private string _stamp = "";
+	private double _value;
+	private string _current = "a";
+	private string? _problem;
+	private TransientMessage _saved = TransientMessage.None;
+
+	[Parameter]
+	[SupplyParameterFromQuery(Name = "section")]
+	public string? Section { get; set; }
+
+	public DateTimeOffset Now { get; private set; } = DateTimeOffset.Now;
+
+	public event Action? Tick;
+
+	private bool Unsaved => _value != _shown.Value;
+
+	protected override void OnInitialized()
+	{
+		_current = Section == "b" ? "b" : "a";
+		Load();
+
+		// The page redraws too while the confirmation stands, so the bar goes when the words do.
+		_timer = new System.Threading.Timer(
+			_ => _ = InvokeAsync(() =>
+			{
+				bool shown = _saved.IsShownAt(Now);
+				Now = DateTimeOffset.Now;
+				Tick?.Invoke();
+
+				if (shown)
+					StateHasChanged();
+			}),
+			null,
+			TimeSpan.FromSeconds(1),
+			TimeSpan.FromSeconds(1));
+	}
+
+	public void Dispose() => _timer?.Dispose();
+
+	private void Show(string id) => _current = id;
+
+	private void Change(double value)
+	{
+		_value = value;
+		_saved = TransientMessage.None;
+	}
+
+	private void Load()
+	{
+		_shown = Document.Read();
+		_stamp = Document.StampOf(_shown);
+		_value = _shown.Value;
+		_problem = null;
+	}
+
+	// Two tabs open on this page show the refusal: the second one to save is told, and has to discard.
+	private void Save()
+	{
+		DocumentWriteStatus status = Document.Write(new ExampleDocument(_value), _stamp).Status;
+
+		if (status != DocumentWriteStatus.Written)
+		{
+			_problem = status.ToString();
+			return;
+		}
+
+		Load();
+		Now = DateTimeOffset.Now;
+		_saved = TransientMessage.For(Now.ToString("T", CultureInfo.CurrentCulture), Now, TimeSpan.FromSeconds(5));
+	}
+
+	private static string Written(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
+}

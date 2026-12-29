@@ -1,0 +1,11 @@
+@page "/room/{Id}"
+
+<PageTitle>Room A</PageTitle>
+
+<h1 class="pagetitle">Room A</h1>
+<p class="lede">@Id · <a href="settings">SaveBar</a></p>
+
+@code {
+	[Parameter]
+	public string Id { get; set; } = "";
+}

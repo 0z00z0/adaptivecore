@@ -2,6 +2,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Adaptive.TestHost\Adaptive.TestHost.csproj" />
+		<ProjectReference Include="..\..\src\Adaptive.UI\Adaptive.UI.csproj" />
 	</ItemGroup>
 
 </Project>
