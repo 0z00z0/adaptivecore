@@ -1,0 +1,34 @@
+# The image the app runs. Replace every {{...}}. This folder is the build context: the Supervisor builds inside it and
+# mounts nothing else, so every COPY source has to sit in this folder.
+#
+# The Supervisor supplies no BUILD_FROM argument and reads no build.yaml, so both stages name their base image.
+
+# The publish is architecture-neutral, so the build stage always runs on the builder's own processor.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
+WORKDIR /src
+
+COPY addon/ addon/
+RUN dotnet publish addon/src/{{Assembly}}/{{Assembly}}.csproj -c Release -o /app
+
+# Framework-dependent: compiling ahead of time is unavailable to a Blazor page.
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine
+
+LABEL io.hass.type="addon" \
+	io.hass.name="{{Name}}" \
+	org.opencontainers.image.source="{{Repository address}}"
+
+# Culture data, so a number is shown the way the reader writes it.
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0 \
+	ASPNETCORE_ENVIRONMENT=Production
+
+# tzdata is the zone database. The Supervisor names the household's zone in TZ, and this base image has nothing to
+# resolve it against: without the package every time is UTC.
+RUN apk add --no-cache icu-libs tzdata
+
+WORKDIR /app
+COPY --from=build /app .
+
+# The settings, the logs and the key ring live here, so an update replaces the image and nothing else.
+VOLUME /data
+
+ENTRYPOINT ["dotnet", "{{Assembly}}.dll"]
