@@ -11,6 +11,7 @@
     <Project Path="src/Adaptive.Overview/Adaptive.Overview.csproj" />
     <Project Path="src/Adaptive.Pages/Adaptive.Pages.csproj" />
     <Project Path="src/Adaptive.Settings/Adaptive.Settings.csproj" />
+    <Project Path="src/Adaptive.Steering/Adaptive.Steering.csproj" />
     <Project Path="src/Adaptive.Storage/Adaptive.Storage.csproj" />
     <Project Path="src/Adaptive.TestHost/Adaptive.TestHost.csproj" />
   </Folder>

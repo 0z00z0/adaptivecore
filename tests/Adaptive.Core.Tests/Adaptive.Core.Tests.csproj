@@ -18,6 +18,7 @@
 		<ProjectReference Include="..\..\src\Adaptive.Hosting\Adaptive.Hosting.csproj" />
 		<ProjectReference Include="..\..\src\Adaptive.Notices\Adaptive.Notices.csproj" />
 		<ProjectReference Include="..\..\src\Adaptive.Settings\Adaptive.Settings.csproj" />
+		<ProjectReference Include="..\..\src\Adaptive.Steering\Adaptive.Steering.csproj" />
 		<ProjectReference Include="..\..\tools\Adaptive.Copy\Adaptive.Copy.csproj" />
 	</ItemGroup>
 

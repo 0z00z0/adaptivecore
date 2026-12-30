@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="MasterOff" xml:space="preserve">
+		<value>Switched off for the whole house</value>
+	</data>
+	<data name="ItemOff" xml:space="preserve">
+		<value>Automatic control is switched off here</value>
+	</data>
+	<data name="NoConnection" xml:space="preserve">
+		<value>No connection to Home Assistant</value>
+	</data>
+	<data name="NotReporting" xml:space="preserve">
+		<value>The device is not answering</value>
+	</data>
+	<data name="HeldUntil" xml:space="preserve">
+		<value>Set manually, held until {0}</value>
+	</data>
+	<data name="Held" xml:space="preserve">
+		<value>Set manually</value>
+	</data>
+	<data name="Released" xml:space="preserve">
+		<value>Back to automatic</value>
+	</data>
+	<data name="NotFollowingTitle" xml:space="preserve">
+		<value>Devices that do not respond as asked</value>
+	</data>
+	<data name="NotFollowingHeading" xml:space="preserve">
+		<value>These have been asked more than once:</value>
+	</data>
+	<data name="NotFollowing" xml:space="preserve">
+		<value>{0} has not changed since {1}</value>
+	</data>
+	<data name="NotFollowingSaid" xml:space="preserve">
+		<value>{0} has not changed since {1}. Home Assistant says: {2}</value>
+	</data>
+	<data name="OnButNoPower" xml:space="preserve">
+		<value>{0} is switched on but draws no power</value>
+	</data>
+	<data name="OffButPower" xml:space="preserve">
+		<value>{0} is switched off but still draws power</value>
+	</data>
+</root>

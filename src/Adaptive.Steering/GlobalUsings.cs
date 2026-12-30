@@ -1,0 +1,10 @@
+global using Adaptive.HomeAssistant;
+global using Adaptive.Languages;
+global using Adaptive.Logging;
+global using Adaptive.Notices;
+global using Adaptive.Storage;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Hosting;
+global using Microsoft.Extensions.Localization;
+global using Microsoft.Extensions.Logging;
+global using NetDaemon.HassModel.Entities;

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="MasterOff" xml:space="preserve">
+		<value>Slått av for hele huset</value>
+	</data>
+	<data name="ItemOff" xml:space="preserve">
+		<value>Automatisk styring er slått av her</value>
+	</data>
+	<data name="NoConnection" xml:space="preserve">
+		<value>Ingen forbindelse med Home Assistant</value>
+	</data>
+	<data name="NotReporting" xml:space="preserve">
+		<value>Enheten svarer ikke</value>
+	</data>
+	<data name="HeldUntil" xml:space="preserve">
+		<value>Satt manuelt, holdes til {0}</value>
+	</data>
+	<data name="Held" xml:space="preserve">
+		<value>Satt manuelt</value>
+	</data>
+	<data name="Released" xml:space="preserve">
+		<value>Tilbake til automatisk</value>
+	</data>
+	<data name="NotFollowingTitle" xml:space="preserve">
+		<value>Enheter som ikke gjør som de blir bedt om</value>
+	</data>
+	<data name="NotFollowingHeading" xml:space="preserve">
+		<value>Disse er bedt mer enn én gang:</value>
+	</data>
+	<data name="NotFollowing" xml:space="preserve">
+		<value>{0} har ikke endret seg siden {1}</value>
+	</data>
+	<data name="NotFollowingSaid" xml:space="preserve">
+		<value>{0} har ikke endret seg siden {1}. Home Assistant sier: {2}</value>
+	</data>
+	<data name="OnButNoPower" xml:space="preserve">
+		<value>{0} er slått på, men bruker ikke strøm</value>
+	</data>
+	<data name="OffButPower" xml:space="preserve">
+		<value>{0} er slått av, men bruker fortsatt strøm</value>
+	</data>
+</root>

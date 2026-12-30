@@ -13,6 +13,7 @@
 		<SubLibrary Include="Adaptive.Logging" MayReference="Adaptive.Languages" />
 		<SubLibrary Include="Adaptive.HomeAssistant" MayReference="Adaptive.Languages" />
 		<SubLibrary Include="Adaptive.Notices" MayReference="Adaptive.Languages Adaptive.Storage Adaptive.HomeAssistant" />
+		<SubLibrary Include="Adaptive.Steering" MayReference="Adaptive.Languages Adaptive.Storage Adaptive.Logging Adaptive.HomeAssistant Adaptive.Notices" />
 		<SubLibrary Include="Adaptive.Hosting" MayReference="Adaptive.Languages Adaptive.Storage Adaptive.Logging Adaptive.HomeAssistant Adaptive.Notices" />
 		<SubLibrary Include="Adaptive.TestHost" MayReference="Adaptive.Languages Adaptive.HomeAssistant Adaptive.Hosting" />
 		<SubLibrary Include="Adaptive.Controls" MayReference="Adaptive.Languages" />
