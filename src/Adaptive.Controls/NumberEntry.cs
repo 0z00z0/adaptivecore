@@ -34,8 +34,11 @@ public static class NumberEntry
 			return new TypedNumber(0, NumberRefusal.Nothing);
 
 		// Invariant first and without thousands separators, or "1,5" is read as fifteen before nb-NO sees it.
-		if (!double.TryParse(entered, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
-			&& !double.TryParse(entered, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out value))
+		bool isRead = double.TryParse(entered, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+			|| double.TryParse(entered, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out value);
+
+		// "NaN" and "Infinity" are read as numbers too, and NaN lies within any bounds.
+		if (!isRead || !double.IsFinite(value))
 		{
 			return new TypedNumber(0, NumberRefusal.NotANumber);
 		}

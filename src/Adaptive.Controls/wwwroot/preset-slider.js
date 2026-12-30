@@ -1,5 +1,5 @@
-/* Served at _content/Adaptive.Controls/preset-slider.js: the readout of a dragged rail, and the fine handle a hold raises.
-   Without pointer events, or drawn before this loads, a rail keeps the coarse behaviour. */
+/* Served at _content/Adaptive.Controls/preset-slider.js: the readout of a dragged rail, the fine handle a hold raises,
+   and the keys of a field that is typed in. Without pointer events, or drawn before this loads, a rail keeps the coarse behaviour. */
 window.adaptivePresetSlider = (function () {
 	'use strict';
 
@@ -16,6 +16,17 @@ window.adaptivePresetSlider = (function () {
 			return JSON.parse(raw);
 		} catch (error) {
 			return null;
+		}
+	}
+
+	// Into the text node that is there: a new one would be unknown to Blazor, whose later texts would not be seen.
+	function write(element, text) {
+		var node = element.firstChild;
+
+		if (node && node.nodeType === Node.TEXT_NODE) {
+			node.nodeValue = text;
+		} else {
+			element.textContent = text;
 		}
 	}
 
@@ -41,7 +52,7 @@ window.adaptivePresetSlider = (function () {
 		var target = host.querySelector(readout.d ? '.psl-borrowed' : '.psl-value');
 
 		if (target) {
-			target.textContent = readout.t;
+			write(target, readout.t);
 		}
 
 		if (custom) {
@@ -73,12 +84,12 @@ window.adaptivePresetSlider = (function () {
 		}
 	}, true);
 
-	// ---- 2. brightness satellite ----
+	// ---- 2. the fine handle ----
 
 	var HOLD_MS = 450;
 	var MOVE_TOLERANCE_PX = 6;
 
-	// Every 3px of satellite drag is one raw step; a chosen feel, not a derived number, adjustable here
+	// Every 3px of satellite drag is one step; a chosen feel, not a derived number, adjustable here
 	// alone. Thumb width must match --psl-thumb in controls.css, since a native range thumb's screen position cannot
 	// otherwise be read back from the DOM.
 	var PX_PER_STEP = 3;
@@ -97,10 +108,6 @@ window.adaptivePresetSlider = (function () {
 		return rect.left + (THUMB_WIDTH_PX / 2) + (fraction * usable);
 	}
 
-	// The scale the satellite drives. PresetSlider renders the same ceiling into the handle's own text, so this
-	// only has to agree with it while a gesture is live; RawBrightnessStep.MaxRaw is where the number is decided.
-	var MAX_RAW = 255;
-
 	function watchFine(input, satellite, owner) {
 		if (!input || !satellite || !owner || watched.has(input)) {
 			return;
@@ -115,7 +122,7 @@ window.adaptivePresetSlider = (function () {
 		var downX = 0;
 		var downY = 0;
 		var lastSteps = 0;
-		var startRaw = null;
+		var fine = null;
 		var inFlight = false;
 		var pendingSteps = 0;
 
@@ -156,18 +163,20 @@ window.adaptivePresetSlider = (function () {
 			satellite.style.left = x + 'px';
 		}
 
-		// Written here, not waited for from the server: a raw step is the smallest thing this handle can
-		// do, and a number that arrives a round trip after the finger moved cannot show which one it did.
-		function showRaw(raw) {
-			if (readout) {
-				readout.textContent = '( ' + raw + ' / ' + MAX_RAW + ' )';
+		// Written here, not waited for from the server: a step is the smallest thing this handle can
+		// do, and a text that arrives a round trip after the finger moved cannot show which one it did.
+		function showStep(steps) {
+			if (readout && fine && fine.texts.length > 0) {
+				var at = fine.step + steps - fine.first;
+
+				write(readout, fine.texts[Math.min(fine.texts.length - 1, Math.max(0, at))]);
 			}
 		}
 
 		function reveal() {
 			armed = true;
 			lastSteps = 0;
-			startRaw = null;
+			fine = null;
 
 			positionSatellite(thumbCenterX(input));
 			satellite.hidden = false;
@@ -179,12 +188,12 @@ window.adaptivePresetSlider = (function () {
 			}
 
 			owner.invokeMethodAsync('BeginFine')
-				.then(function (raw) {
+				.then(function (answer) {
 					// Not while a later gesture is running: a slow answer to a hold already released would
 					// otherwise relabel the next one.
-					if (armed && typeof raw === 'number') {
-						startRaw = raw;
-						showRaw(Math.min(MAX_RAW, Math.max(0, raw + lastSteps)));
+					if (armed && answer) {
+						fine = answer;
+						showStep(lastSteps);
 					}
 				})
 				.catch(function () { });
@@ -193,7 +202,7 @@ window.adaptivePresetSlider = (function () {
 		function dismiss(id) {
 			armed = false;
 			waiting = false;
-			startRaw = null;
+			fine = null;
 
 			satellite.hidden = true;
 
@@ -219,7 +228,7 @@ window.adaptivePresetSlider = (function () {
 			}
 
 			// The server says whether a fine handle means anything here. It does not while the rail is docked in
-			// the default pocket: a nudge clamps to a real byte and can never mean "borrow".
+			// the default pocket: a nudge gives a number and can never mean "borrow".
 			if (!input.hasAttribute('data-psl-fine')) {
 				return;
 			}
@@ -285,10 +294,7 @@ window.adaptivePresetSlider = (function () {
 				pendingSteps += steps - lastSteps;
 				lastSteps = steps;
 
-				if (startRaw !== null) {
-					showRaw(Math.min(MAX_RAW, Math.max(0, startRaw + steps)));
-				}
-
+				showStep(steps);
 				flushNudge();
 			}
 
@@ -345,5 +351,85 @@ window.adaptivePresetSlider = (function () {
 	return {
 		watchFine: watchFine,
 		releaseFine: releaseFine
+	};
+})();
+
+/* A field that is typed in, by markup alone.
+
+	data-was     the page's own text. Escape puts it back, and is then kept from a panel or dialog around the field.
+	data-closes  the field stands in place of a button and goes away once answered, so Enter and Escape always answer. */
+window.adaptiveField = (function () {
+	'use strict';
+
+	// The field Enter went down in, until the browser has given its change or the key is let go.
+	var entered = null;
+
+	function fieldOf(event) {
+		return event.target instanceof HTMLInputElement && event.target.hasAttribute('data-was') ? event.target : null;
+	}
+
+	function answer(field) {
+		field.dispatchEvent(new Event('change', { bubbles: true }));
+	}
+
+	// On window, which comes before the panels' own Escape on document.
+	window.addEventListener('keydown', function (event) {
+		var field = fieldOf(event);
+
+		if (!field || event.repeat || event.isComposing) {
+			return;
+		}
+
+		if (event.key === 'Enter') {
+			entered = field;
+			return;
+		}
+
+		var was = field.getAttribute('data-was');
+		var isOpen = field.value !== was || field.getAttribute('aria-invalid') === 'true' || field.hasAttribute('data-closes');
+
+		if (event.key === 'Escape' && isOpen && !field.readOnly) {
+			field.value = was;
+			answer(field);
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		}
+	}, true);
+
+	window.addEventListener('change', function (event) {
+		if (event.target === entered) {
+			entered = null;
+		}
+	}, true);
+
+	// The browser gives no change for a text it has given already, so a refused one could not be tried again.
+	window.addEventListener('keyup', function (event) {
+		if (event.key !== 'Enter' || !entered) {
+			return;
+		}
+
+		var field = entered;
+		entered = null;
+
+		if (field === event.target && (field.getAttribute('aria-invalid') === 'true' || field.hasAttribute('data-closes'))) {
+			answer(field);
+		}
+	}, true);
+
+	window.addEventListener('focusin', function (event) {
+		var field = fieldOf(event);
+
+		if (field && field.hasAttribute('data-closes')) {
+			field.select();
+		}
+	});
+
+	return {
+		// The field is gone. The focus goes to the button in its place, unless the person has moved it elsewhere.
+		giveBack: function (button) {
+			if (button && (!document.activeElement || document.activeElement === document.body)) {
+				button.focus({ preventScroll: true });
+			}
+		}
 	};
 })();

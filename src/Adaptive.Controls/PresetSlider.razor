@@ -17,9 +17,8 @@
    and a readout on a line of its own doubles the height of every row on the page.
 
    The readout tracks the thumb during a drag from plain JS (preset-slider.js), reading data-psl-readouts rather
-   than waiting for the server round trip @onchange commits on release. Brightness alone also carries a
-   press-and-hold satellite handle for single 8-bit raw-brightness steps, naming the raw value it is on;
-   colour temperature has no raw unit worth exposing that way. *@
+   than waiting for the server round trip @onchange commits on release. With Fine, holding the thumb raises a
+   satellite handle that moves it by one small step at a time, and two buttons do the same from the keyboard. *@
 
 @* The fill and the pocket are declared here, not on the input: the zero mark is a sibling of the input and
    inherits nothing from it. *@
@@ -46,10 +45,10 @@
 			}
 		</span>
 
-		@if (FineAdjustable)
+		@if (Fine is not null)
 		{
 			<div class="psl-satellite" hidden aria-hidden="true" @ref="_satellite">
-				<span class="psl-raw">@RawText</span>
+				<span class="psl-raw">@SatelliteText</span>
 			</div>
 		}
 
@@ -81,6 +80,22 @@
 				{
 					<span class="psl-custom">@Words["SliderCustom"]</span>
 				}
+			}
+
+			@* tabindex, or Safari gives a pressed button no focus, and the buttons hide before the press lands. *@
+			@if (Fine is not null)
+			{
+				<span class="psl-fine">
+					<button type="button" class="psl-fine-step" tabindex="0"
+							aria-label="@Words["FineLess", AriaLabel]" title="@Words["FineLess", AriaLabel]"
+							aria-disabled="@(CanNudge(-1) ? null : "true")"
+							@onclick="() => Nudge(-1)">&minus;</button>
+					<span class="psl-fine-text" aria-live="polite">@(OnDefault ? null : FineText)</span>
+					<button type="button" class="psl-fine-step" tabindex="0"
+							aria-label="@Words["FineMore", AriaLabel]" title="@Words["FineMore", AriaLabel]"
+							aria-disabled="@(CanNudge(1) ? null : "true")"
+							@onclick="() => Nudge(1)">+</button>
+				</span>
 			}
 		</span>
 	</div>
@@ -136,10 +151,10 @@
 	[Parameter]
 	public RenderFragment? Mark { get; set; }
 
-	/// <summary>Brightness only: press-and-hold the thumb to reveal a satellite handle that nudges the value in
-	/// single 8-bit raw-brightness steps. Colour temperature has no raw unit this would mean anything against.</summary>
+	/// <summary>Small steps between the stops, by holding the thumb or by two buttons; <c>null</c> for none.</summary>
+	/// <remarks>They reach from the lowest stop to the highest.</remarks>
 	[Parameter]
-	public bool FineAdjustable { get; set; }
+	public FineStep? Fine { get; set; }
 
 	/// <summary>Shown in place of the number where the surface holds several values, e.g. <c>mixed</c>.</summary>
 	[Parameter]
@@ -159,11 +174,15 @@
 	private DotNetObjectReference<PresetSlider>? _self;
 	private bool _watchingFine;
 	private bool _fineLive;
-	private int _fineRaw;
+	private int _fineStep;
+	private string? _fineText;
+	private readonly HeldNumber _held = new();
 
 	// Worked out once per parameter change, not per read: Max, the fill fraction and the readout all want it,
 	// on a page that re-renders at 1 Hz.
-	protected override void OnParametersSet()
+	protected override void OnParametersSet() => Arrange();
+
+	private void Arrange()
 	{
 		_steps = [.. Options.Select(option => option.Value)];
 
@@ -186,7 +205,7 @@
 
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
-		if (!firstRender || !FineAdjustable || _watchingFine)
+		if (Fine is null || _watchingFine)
 			return;
 
 		_self ??= DotNetObjectReference.Create(this);
@@ -200,19 +219,22 @@
 		catch (Exception e) when (JsFault.IsSurvivable(e))
 		{
 			// A missing script costs only the fine handle; the coarse rail works without it.
-			Logger.LogDebug(e, "The brightness satellite could not attach its pointer handler; it stays coarse-only.");
+			Logger.LogDebug(e, "The fine handle could not attach its pointer handler; the buttons still work.");
 		}
 	}
 
-	private bool OnDefault => Inheritable && AtDefault;
+	private bool OnDefault => Inheritable && (_held.IsHeld ? _held.Asked is null : AtDefault);
+
+	/// <summary>The page's number, or the one it is still being asked for.</summary>
+	private double Current => _held.Shown(Value);
 
 	// Arming the fine handle hands pointer capture to the satellite, and the coarse rail stops moving for the rest
-	// of that gesture. A nudge clamps to a real byte and can never mean "borrow", so a rail docked in the pocket
+	// of that gesture. A nudge gives a number and can never mean "borrow", so a rail docked in the pocket
 	// would have no way back out of it. preset-slider.js refuses to arm without this attribute.
-	private string? FineHandleOffered => FineAdjustable && !OnDefault ? "1" : null;
+	private string? FineHandleOffered => Fine is not null && !OnDefault ? "1" : null;
 
-	// The rail and every ordinary readout show the rounded number; the fine handle is where the byte is read.
-	private double Shown => Rounded(Value);
+	// The rail and every ordinary readout show the rounded number; the fine step has a text of its own.
+	private double Shown => Rounded(Current);
 
 	private double Rounded(double value) =>
 		double.IsFinite(value) ? Math.Round(value, Decimals, MidpointRounding.AwayFromZero) : value;
@@ -262,14 +284,22 @@
 		}
 	}
 
-	/// <summary>The raw value the satellite drives, written against its own scale.</summary>
-	/// <remarks>While a gesture is live this is the satellite's own count; re-deriving it mid-drag would stick and
-	/// jump. Off a gesture it comes from the value itself and never from the rounded readout, so a handle re-armed
-	/// after a save starts on the byte the document holds.</remarks>
-	private string RawText => RawBrightnessStep.Text(_fineLive ? _fineRaw : Raw);
+	// Never from the rounded readout, so a handle raised again after a save starts on the step the document holds.
+	private int Step => Fine!.At(Current);
 
-	/// <summary>The byte the value in force is stored as.</summary>
-	private int Raw => RawBrightnessStep.FromPercent(Value);
+	private string FineText => Fine!.Text(Step);
+
+	// Left alone while the handle is dragged: the script writes it then, and an answer on its way would write an
+	// older step over it.
+	private string SatelliteText => _fineLive ? _fineText! : FineText;
+
+	private int FirstStep => Options.Count == 0 ? 0 : Fine!.FirstFrom(Options.Min(option => option.Value));
+
+	private int LastStep => Options.Count == 0 ? 0 : Fine!.LastTo(Options.Max(option => option.Value));
+
+	private int Bounded(int step) => Math.Clamp(step, FirstStep, Math.Max(FirstStep, LastStep));
+
+	private bool CanNudge(int steps) => !OnDefault && Bounded(Step + steps) != Step;
 
 	private static string Invariant(double value) => InvariantNumber.Format(value, 2);
 
@@ -304,41 +334,79 @@
 			return Task.CompletedTask;
 
 		if (Inheritable && picked == 0)
-			return ValueChanged.InvokeAsync(null);
+			return Report(null);
 
 		int index = picked - Offset;
 
 		return index >= 0 && index < _steps.Count
-			? ValueChanged.InvokeAsync(_steps[index])
+			? Report(_steps[index])
 			: Task.CompletedTask;
 	}
 
-	/// <summary>Snapshots the raw value the satellite starts nudging from, and hands it back so the handle can
-	/// name every step of the gesture without a round trip for each one.</summary>
-	[JSInvokable]
-	public int BeginFine()
-	{
-		_fineRaw = Raw;
-		_fineLive = true;
+	private Task Nudge(int steps) => CanNudge(steps) ? Report(Fine!.ValueAt(Bounded(Step + steps))) : Task.CompletedTask;
 
-		return _fineRaw;
+	private async Task Report(double? number)
+	{
+		Task handled = _held.Ask(number, () => ValueChanged.InvokeAsync(number));
+		Redraw();
+
+		try
+		{
+			await handled;
+		}
+		finally
+		{
+			Redraw();
+		}
 	}
 
-	/// <summary>Moves the satellite's raw value by whole 8-bit steps and commits at once, clamped to a real byte.</summary>
+	// Asked for here: the handle's calls come from the script and not from an event, so nothing else draws again.
+	private void Redraw()
+	{
+		Arrange();
+		StateHasChanged();
+	}
+
+	/// <summary>How many steps one drag can cover each way: three pixels a step, across a wide screen.</summary>
+	private const int FineReach = 1000;
+
+	/// <summary>Notes the step the handle starts from, and hands over the text of every step it can be dragged to, so
+	/// that each is named without a round trip.</summary>
+	[JSInvokable]
+	public object BeginFine()
+	{
+		if (Fine is null)
+			return new { Step = 0, First = 0, Texts = Array.Empty<string>() };
+
+		_fineText = FineText;
+		_fineStep = Step;
+		_fineLive = true;
+
+		int first = Math.Max(FirstStep, _fineStep - FineReach);
+		int last = Math.Min(LastStep, _fineStep + FineReach);
+
+		return new { Step = _fineStep, First = first, Texts = Enumerable.Range(first, Math.Max(last - first + 1, 0)).Select(Fine.Text).ToArray() };
+	}
+
+	/// <summary>Moves by whole steps from the handle's own count, since a page may round what it is given.</summary>
 	[JSInvokable]
 	public Task NudgeFine(int steps)
 	{
-		if (!FineAdjustable)
+		if (Fine is null)
 			return Task.CompletedTask;
 
-		_fineRaw = RawBrightnessStep.Nudge(_fineRaw, steps);
+		_fineStep = Bounded(_fineStep + steps);
 
-		return ValueChanged.InvokeAsync(RawBrightnessStep.ToPercent(_fineRaw));
+		return Report(Fine.ValueAt(_fineStep));
 	}
 
-	/// <summary>The gesture is over, so the handle's number goes back to what the shown percentage rounds to.</summary>
+	/// <summary>The gesture is over, so the handle's text follows the value again.</summary>
 	[JSInvokable]
-	public void EndFine() => _fineLive = false;
+	public void EndFine()
+	{
+		_fineLive = false;
+		StateHasChanged();
+	}
 
 	// Order matters: the listener goes before the .NET reference it calls into, so a pointer already down when
 	// the page is left cannot invoke a disposed component.
@@ -352,7 +420,7 @@
 			}
 			catch (Exception e) when (JsFault.IsSurvivable(e))
 			{
-				Logger.LogDebug(e, "The brightness satellite could not release its pointer handler.");
+				Logger.LogDebug(e, "The fine handle could not release its pointer handler.");
 			}
 		}
 

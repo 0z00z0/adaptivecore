@@ -10,25 +10,70 @@
 		 IsEditing="_editing == 1" OnToggleEdit="() => Edit(1)" OnRevert="() => _percent = 50">
 		<Help>light.example_1</Help>
 		<ChildContent>
-			<Stepper @bind-Value="_percent" Text="@Written(_percent, " %")" Label="Stepper" Unit=" %" Step="5" Max="100" />
+			<Stepper @bind-Value="_percent" Text="@Written(_percent, " %")" Label="Stepper" Unit="%" Step="5" Max="100" />
+		</ChildContent>
+	</Row>
+	<Row Label="Stepper, 500 ms" Value="@($"{Written(_slow, " °C")} · {_slowReports}")" IsWide="true">
+		<ChildContent>
+			<Stepper Value="_slow" ValueChanged="TakeSlowly" Text="@Written(_slow, " °C")" Label="Stepper, 500 ms" Unit="°C" Step="0.5" Min="-10" Max="30" IsOwn="true" />
 		</ChildContent>
 	</Row>
 	<Row Label="NumberEntry" Value="@Written(_wide, " lx")" Severity="InfoSeverity.Warn" IsEditing="_editing == 2" OnToggleEdit="() => Edit(2)">
 		<Help>0 - 100000 lx</Help>
 		<ChildContent>
-			<Stepper @bind-Value="_wide" Text="@Written(_wide, " lx")" Label="NumberEntry" Unit=" lx" Max="100000" />
+			<Stepper @bind-Value="_wide" Text="@Written(_wide, " lx")" Label="NumberEntry" Unit="lx" Max="100000" />
 		</ChildContent>
 	</Row>
 	<Row Label="PresetSlider" Value="@Written(_degrees, " °C")" IsWide="true">
 		<ChildContent>
 			<PresetSlider Value="_degrees" ValueChanged="value => _degrees = value ?? 20.5" DefaultValue="20.5" AtDefault="_degrees == 20.5"
-						  Options="_stops" Inheritable="true" Decimals="1" Unit=" °C" AriaLabel="PresetSlider" />
+						  Options="_stops" Inheritable="true" Decimals="1" Unit="°C" AriaLabel="PresetSlider" />
 		</ChildContent>
 	</Row>
-	<Row Label="PresetSlider 2" Value="@Written(_level, " %")" IsWide="true">
+	<Row Label="PresetSlider, Fine" Value="@Written(_level, " %")" IsWide="true">
 		<ChildContent>
-			<PresetSlider Value="_level" ValueChanged="value => _level = value ?? 40" Options="_levels" Unit=" %"
-						  ShowStepWording="true" AriaLabel="PresetSlider 2" FineAdjustable="true" />
+			<PresetSlider Value="_level" ValueChanged="value => _level = value ?? 40" Options="_levels" Unit="%"
+						  ShowStepWording="true" AriaLabel="PresetSlider, Fine" Fine="_fine" />
+		</ChildContent>
+	</Row>
+	<Row Label="PresetSlider, refused" Value="@Written(40, " %")" IsWide="true">
+		<ChildContent>
+			<PresetSlider Value="40" Options="_levels" Unit="%" AriaLabel="PresetSlider, refused" />
+		</ChildContent>
+	</Row>
+	<Row Label="TextField" Value="@($"{_name} · {_nameReports}")" IsWide="true">
+		<ChildContent>
+			<TextField Label="TextField" Value="@_name" ValueChanged="Name" Placeholder="Room A" Refuse="@(text => text == "x" ? "x?" : null)" />
+		</ChildContent>
+	</Row>
+	<Row Label="TextField, Send 3 s" Value="@($"{_sentName}")" IsWide="true">
+		<ChildContent>
+			<TextField Label="TextField, Send 3 s" Value="@_sentName" Send="SendName" />
+		</ChildContent>
+	</Row>
+	<Row Label="TextField, Why" Value="" IsWide="true">
+		<ChildContent>
+			<TextField Label="TextField, Why" Value="Room B" Why="sensor.example_1" />
+		</ChildContent>
+	</Row>
+	<Row Label="Dropdown" Value="@(_choice ?? "null")" IsWide="true">
+		<ChildContent>
+			<Dropdown Label="Dropdown" Options="_choices" @bind-Value="_choice" NoneText="Room A" />
+		</ChildContent>
+	</Row>
+	<Row Label="Dropdown, GoneName" Value="@(_gone ?? "null")" IsWide="true">
+		<ChildContent>
+			<Dropdown Label="Dropdown, GoneName" Options="_choices" @bind-Value="_gone" GoneName="Room Z" />
+		</ChildContent>
+	</Row>
+	<Row Label="Dropdown, Send 3 s" Value="@(_sentChoice ?? "null")" IsWide="true">
+		<ChildContent>
+			<Dropdown Label="Dropdown, Send 3 s" Options="_choices" Value="@_sentChoice" Send="SendChoice" />
+		</ChildContent>
+	</Row>
+	<Row Label="Dropdown, Why" Value="" IsWide="true">
+		<ChildContent>
+			<Dropdown Label="Dropdown, Why" Options="_choices" Value="b" Why="sensor.example_1" />
 		</ChildContent>
 	</Row>
 </div>
@@ -36,14 +81,70 @@
 @code {
 	private static readonly IReadOnlyList<PresetChoice> _stops = [new(18, "18"), new(19.5, "19,5"), new(22, "22")];
 	private static readonly IReadOnlyList<PresetChoice> _levels = [new(20, "A"), new(40, "B"), new(80, "C")];
+	private static readonly FineStep _fine = new(100.0 / 255, step => $"( {step} / 255 )");
+	private static readonly IReadOnlyList<Choice> _choices = [new("a", "Room B"), new("b", "Room C"), new("c", "Room D", "sensor.example_1"), new("d", "Room E")];
 
 	private int _editing;
 	private double _percent = 50;
+	private double _slow = 20;
+	private int _slowReports;
+	private readonly SemaphoreSlim _oneAtATime = new(1);
 	private double _wide = 250;
 	private double _degrees = 20.5;
 	private double _level = 40;
+	private string _name = "";
+	private int _nameReports;
+	private string _sentName = "Room B";
+	private string? _choice;
+	private string? _gone = "z";
+	private string? _sentChoice;
 
 	private void Edit(int row) => _editing = _editing == row ? 0 : row;
+
+	private async Task TakeSlowly(double value)
+	{
+		_slowReports++;
+
+		// In the order they came, as a page that saves does; answers that pass each other would leave any of them last.
+		await _oneAtATime.WaitAsync();
+		await Task.Delay(500);
+		_slow = value;
+		_oneAtATime.Release();
+	}
+
+	private void Name(string text)
+	{
+		_name = text;
+		_nameReports++;
+	}
+
+	// "x" is refused and "y" fails; anything else is taken.
+	private async Task<string?> SendName(string text)
+	{
+		await Task.Delay(3000);
+
+		if (text == "x")
+			return "x?";
+
+		_sentName = text == "y" ? throw new InvalidOperationException("Made up.") : text;
+		StateHasChanged();
+
+		return null;
+	}
+
+	// The last one is refused.
+	private async Task<string?> SendChoice(string? id)
+	{
+		await Task.Delay(3000);
+
+		if (id == "d")
+			return "Room E?";
+
+		_sentChoice = id;
+		StateHasChanged();
+
+		return null;
+	}
 
 	private static string Written(double value, string unit) => value.ToString("0.#", CultureInfo.CurrentCulture) + unit;
 }

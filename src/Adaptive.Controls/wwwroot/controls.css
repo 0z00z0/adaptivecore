@@ -247,7 +247,7 @@
 	border: 0;
 	cursor: pointer;
 	touch-action: manipulation;
-	/* A press-and-hold on the thumb feeds the brightness satellite (preset-slider.js), not a callout or a text
+	/* A press-and-hold on the thumb feeds the fine handle (preset-slider.js), not a callout or a text
 	   selection some mobile browsers offer on a long press. */
 	-webkit-touch-callout: none;
 	user-select: none;
@@ -315,7 +315,7 @@
 	box-shadow: inset 0 0 0 var(--stroke-mark) var(--off), 0 0 0 2px var(--surface);
 }
 
-/* Brightness-only fine-adjust handle, revealed by preset-slider.js on a press-and-hold of the primary thumb.
+/* The fine handle, revealed by preset-slider.js on a press-and-hold of the primary thumb.
    The tappable box is the standard ~44px touch target; the visible mark stays small so it still reads as a
    satellite of the thumb, not a second control. `left` is set inline by JS to the thumb's live position;
    this rule only supplies the fixed vertical offset and the box itself. */
@@ -345,8 +345,7 @@
 	box-shadow: 0 0 0 2px var(--accent), inset 0 0 0 var(--stroke-mark) var(--accent);
 }
 
-/* The raw 0-255 value the handle is on, which is the scale it actually steps: a whole percent covers two or
-   three raw steps, so a percentage here could not show what one step did. Written by preset-slider.js while the
+/* The step the handle is on, in the app's words: the readout is rounded and could not show what one step did. Written by preset-slider.js while the
    handle is dragged, and rendered by PresetSlider so it is right the instant the handle appears. */
 .psl-raw {
 	position: absolute;
@@ -406,13 +405,15 @@
 	line-height: 1;
 }
 
-.stepper-step:hover:not(:disabled) {
+.stepper-step:hover:not([aria-disabled="true"]) {
 	background: var(--inset);
 	border-color: transparent;
 }
 
-.stepper-step:disabled {
+.stepper-step[aria-disabled="true"] {
 	color: var(--ink-2);
+	opacity: 0.5;
+	cursor: default;
 }
 
 .stepper-value {
@@ -426,7 +427,7 @@
 	white-space: nowrap;
 }
 
-.stepper-value:hover:not(:disabled) {
+.stepper-value:hover {
 	border-color: transparent;
 	color: var(--accent);
 }
@@ -436,14 +437,16 @@
 	font-weight: 500;
 }
 
-.stepper-input {
+.stepper-input[type="text"] {
 	width: 5.5rem;
 	height: 30px;
+	padding: 0 0.25rem;
 	border: 0;
 	border-radius: 0;
 	background: var(--bg);
 	text-align: center;
 	font-family: var(--font-num);
+	font-size: var(--t-sm);
 }
 
 /* ---- the number box ----
@@ -451,16 +454,17 @@
    value is typed, not nudged. Same 30px height, same control radius and same 1.5px border as the
    stepper beside it, so the two read as one family of controls and not as a field somebody bolted on.
 
-   The refusal sits under the box in --bad and wraps to the box's own width, not the row's, so a long
+   The refusal sits under the control in --bad and wraps to the box's own width, not the row's, so a long
    sentence pushes the row taller instead of shoving the label off a phone. Empty it is removed outright, so
-   the live region costs no layout while it has nothing to say. Right-aligned with the control, which is where
-   the eye already is after pressing Enter. */
-.numbox {
+   the live region costs no layout while it has nothing to say. Aligned at the start, or a sentence wider than the
+   control moves it from under the finger. */
+.number {
 	display: inline-flex;
 	flex-direction: column;
-	align-items: flex-end;
+	align-items: flex-start;
 	gap: 0.25rem;
-	flex: 0 0 auto;
+	flex: 0 1 auto;
+	max-width: 100%;
 }
 
 .numbox-row {
@@ -469,7 +473,7 @@
 	gap: 0.35rem;
 }
 
-.numbox-input[type="number"] {
+.numbox-input[type="text"] {
 	width: 7rem;
 	padding: 0.25rem 0.5rem;
 	border-width: var(--stroke-control);
@@ -478,37 +482,25 @@
 	font-size: var(--t-sm);
 	font-weight: 650;
 	text-align: right;
-	appearance: textfield;    /* Firefox, and the standard property */
-}
-
-/* The browser's own spinner is removed, not styled. It nudges by one, which is the grain this control exists
-   to reject: a chip promising a step of 1 lx on a field whose useful range is 3 to 10 000. It also lands as a
-   pale block inside a dark box, drawn by the platform in a palette no theme here defines. Arrow keys still
-   step for anyone who wants that, and a phone still gets the numeric keypad from type="number". */
-.numbox-input::-webkit-outer-spin-button,
-.numbox-input::-webkit-inner-spin-button {
-	-webkit-appearance: none;
-	margin: 0;
 }
 
 /* Muted while the value is still the default: the same fact the stepper's readout carries. */
-.numbox-inherited[type="number"] {
+.numbox-inherited[type="text"] {
 	color: var(--ink-2);
 	font-weight: 500;
 }
 
-.numbox-input[aria-invalid="true"] {
+.numbox-input[type="text"][aria-invalid="true"] {
 	border-color: var(--bad);
 }
 
-.numbox-refusal {
+.number-refusal {
 	max-width: 15rem;
 	color: var(--bad);
 	font-size: var(--t-xs);
 	line-height: 1.35;
-	text-align: right;
 }
 
-.numbox-refusal:empty {
+.number-refusal:empty {
 	display: none;
 }

@@ -1,0 +1,117 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+@inject ILogger<TextField> Logger
+@* Written on Enter and on leaving, never at each key. preset-slider.js restores data-was on Escape. *@
+
+<span class="entry">
+	<input class="entry-text"
+		   type="text"
+		   placeholder="@Placeholder"
+		   aria-label="@Label"
+		   aria-invalid="@(_sending.Error is null ? null : "true")"
+		   aria-disabled="@(_sending.IsRunning ? "true" : null)"
+		   aria-describedby="@(IsLocked ? _whyId : null)"
+		   readonly="@_sending.IsRunning"
+		   disabled="@IsLocked"
+		   data-was="@(Value ?? "")"
+		   @bind:get="Shown"
+		   @bind:set="OnEntered" />
+	<SendNote Sending="_sending" Why="@Why" Id="@_whyId" />
+</span>
+
+@code {
+	/// <summary>The field's name, announced and not drawn.</summary>
+	[Parameter, EditorRequired]
+	public string Label { get; set; } = "";
+
+	[Parameter]
+	public string? Value { get; set; }
+
+	/// <summary>Raised with the text without spaces at the ends; an emptied field gives an empty text.</summary>
+	[Parameter]
+	public EventCallback<string> ValueChanged { get; set; }
+
+	/// <summary>Sends the text out of the app, in place of <see cref="ValueChanged"/>: <c>null</c> when taken, or the refusal.</summary>
+	[Parameter]
+	public Func<string, Task<string?>>? Send { get; set; }
+
+	/// <summary>What applies while the field is empty.</summary>
+	[Parameter]
+	public string? Placeholder { get; set; }
+
+	/// <summary>Reads the text before it is given on: the text of the refusal, or <c>null</c> where it is fine.</summary>
+	[Parameter]
+	public Func<string, string?>? Refuse { get; set; }
+
+	/// <summary>Why the field is locked, or <c>null</c> where it is not.</summary>
+	[Parameter]
+	public string? Why { get; set; }
+
+	private readonly string _whyId = $"why-{Guid.NewGuid():N}";
+	private Sending<string> _sending = default!;
+
+	/// <summary>A refused text, left in the field so it can be mended without being typed again.</summary>
+	private string? _refused;
+
+	private string? _settled;
+
+	private bool IsLocked => Why is { Length: > 0 };
+
+	private string Shown => _refused ?? _sending.Shown(Value ?? "");
+
+	protected override void OnInitialized() => _sending = new Sending<string>(Words, Logger);
+
+	// A value from elsewhere clears a refusal about a text nobody is looking at.
+	protected override Task OnParametersSetAsync()
+	{
+		if (string.Equals(_settled, Value, StringComparison.Ordinal))
+			return Task.CompletedTask;
+
+		_settled = Value;
+
+		return Settle();
+	}
+
+	private async Task OnEntered(string? typed)
+	{
+		string text = typed?.Trim() ?? "";
+
+		if (IsLocked || _sending.IsRunning)
+			return;
+
+		if (string.Equals(text, Value ?? "", StringComparison.Ordinal))
+		{
+			await Settle();
+			return;
+		}
+
+		_refused = null;
+
+		if (!await _sending.Run(text, Give))
+			_refused = text;
+	}
+
+	private async Task<string?> Give(string text)
+	{
+		if (Refuse?.Invoke(text) is { } refusal)
+			return refusal;
+
+		if (Send is not null)
+			return await Send(text);
+
+		await ValueChanged.InvokeAsync(text);
+
+		return null;
+	}
+
+	/// <summary>Back to the page's value. An error stands until the next attempt, and this is one that is taken.</summary>
+	private Task Settle()
+	{
+		if (_sending.IsRunning)
+			return Task.CompletedTask;
+
+		_refused = null;
+
+		return _sending.Error is null ? Task.CompletedTask : _sending.Run(() => Task.FromResult<string?>(null));
+	}
+}
