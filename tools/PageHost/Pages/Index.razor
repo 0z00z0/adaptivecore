@@ -2,6 +2,8 @@
 @attribute [OpenToEveryAccount]
 @implements IPageClock
 @implements IDisposable
+@inject TimeWords Words
+@inject IStringLocalizer<LanguagesStrings> Localiser
 
 <PageTitle>PageHost</PageTitle>
 
@@ -73,6 +75,19 @@
 	<p>light.example_1</p>
 </Fold>
 
+<Fold Id="words" Title="TimeWords, InARow, Rooms" @bind-Open="_wordsOpen">
+	<ul>
+		<li>@Words.Ago(Now.AddSeconds(-5)) · @Words.Ago(Now.AddSeconds(-42)) · @Words.Ago(Now.AddMinutes(-185)) · @Words.Ago(Now.AddDays(-2))</li>
+		<li>@Words.In(Now) · @Words.In(Now.AddSeconds(90)) · @Words.In(Now.AddMinutes(185))</li>
+		<li>@Words.Clock(Now) · @Words.ClockWithSeconds(Now)</li>
+		<li>@Localiser.InARow([.. MadeUpHouse.Rooms.Select(room => room.Name)])</li>
+	</ul>
+	@foreach (var floor in MadeUpHouse.Rooms.GroupBy(room => room.FloorName))
+	{
+		<p>@(floor.Key ?? "–"): @Localiser.InARow([.. floor.Select(room => room.Name)])</p>
+	}
+</Fold>
+
 <Pair Name="Pair" Word="@(_pair == 0 ? "1" : "0")" WordKind="@(_pair == 0 ? "on" : "off")" Options="@(["1", "0"])" Current="_pair" OnSelect="index => _pair = index">
 	<Help>light.example_1</Help>
 </Pair>
@@ -97,6 +112,7 @@
 	private System.Threading.Timer? _timer;
 	private bool _controlsOpen = true;
 	private bool _pickersOpen = true;
+	private bool _wordsOpen = true;
 	private int _editing;
 	private int _pair;
 	private double _percent = 50;
