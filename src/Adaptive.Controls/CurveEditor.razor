@@ -1,0 +1,219 @@
+@namespace Adaptive.Controls
+@inject IJSRuntime Js
+@inject ILogger<CurveEditor> Logger
+@implements IAsyncDisposable
+@* The texts and the handles are HTML over the drawing, so they keep their size however wide the graph is. *@
+
+<div class="curve" role="group" aria-label="@Label">
+	<div class="curve-grid">
+		<div class="curve-now-text" aria-hidden="true">
+			@if (Now is { } now)
+			{
+				<span style="--x: @Share(Across, now.X)">@now.Text</span>
+			}
+		</div>
+		<div class="curve-up" aria-hidden="true">
+			@foreach (CurveTick tick in Up.Ticks)
+			{
+				<span style="--y: @Share(Up, tick.At)">@tick.Text</span>
+			}
+		</div>
+		<div class="curve-plot" @ref="_plot">
+			@foreach (CurveBand band in Bands)
+			{
+				<div class="curve-band" style="@Place(band)"></div>
+			}
+			<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+				@foreach (CurveTick tick in Up.Ticks)
+				{
+					<line class="curve-tick" x1="0" x2="100" y1="@Down(tick.At)" y2="@Down(tick.At)" />
+				}
+				@foreach (CurveTick tick in Across.Ticks)
+				{
+					<line class="curve-tick" x1="@Share(Across, tick.At)" x2="@Share(Across, tick.At)" y1="0" y2="100" />
+				}
+				@if (Now is { } at)
+				{
+					<line class="curve-now" x1="@Share(Across, at.X)" x2="@Share(Across, at.X)" y1="0" y2="100" />
+				}
+				<polyline class="curve-line" points="@string.Join(' ', Line.Select(point => $"{Share(Across, point.X)},{Down(point.Y)}"))" />
+			</svg>
+			@if (Now is { Y: { } level } dot)
+			{
+				<span class="curve-now-dot" style="@Place(dot.X, level)"></span>
+			}
+			@foreach (CurveHandle handle in Handles)
+			{
+				(double value, CurveWay? way) = handle.Upright is { } upright ? (handle.Y, upright) : (handle.X, handle.Sideways);
+
+				<span @key="handle.Id" class="curve-handle" data-handle="@handle.Id" style="@Place(handle.X, handle.Y)"
+					  role="slider" tabindex="0" aria-label="@handle.Name" aria-valuetext="@handle.Text"
+					  aria-orientation="@(handle.Upright is null ? "horizontal" : "vertical")"
+					  aria-valuemin="@N(way?.Lowest ?? value)" aria-valuemax="@N(way?.Highest ?? value)" aria-valuenow="@N(value)"
+					  @onkeydown="args => OnKey(handle.Id, args)"></span>
+			}
+		</div>
+		<div class="curve-across @(Across.Ticks.Count > ThinFrom ? "curve-many" : null)" aria-hidden="true">
+			@foreach (CurveTick tick in Across.Ticks)
+			{
+				<span class="@AtTheEnd(tick)" style="--x: @Share(Across, tick.At)">@tick.Text</span>
+			}
+		</div>
+		<div class="curve-names" aria-hidden="true">
+			@foreach (CurveBand band in Bands)
+			{
+				<div style="@Place(band)"><span>@band.Text</span></div>
+			}
+		</div>
+	</div>
+</div>
+
+@code {
+	private const int PageSteps = 10;
+
+	/// <summary>More texts than this across, and a narrow graph shows every other one.</summary>
+	private const int ThinFrom = 4;
+
+	/// <summary>What the graph is, for a screen reader.</summary>
+	[Parameter, EditorRequired]
+	public string Label { get; set; } = "";
+
+	[Parameter, EditorRequired]
+	public CurveAxis Across { get; set; } = default!;
+
+	[Parameter, EditorRequired]
+	public CurveAxis Up { get; set; } = default!;
+
+	/// <summary>The line, from left to right.</summary>
+	[Parameter, EditorRequired]
+	public IReadOnlyList<CurvePoint> Line { get; set; } = [];
+
+	[Parameter, EditorRequired]
+	public IReadOnlyList<CurveHandle> Handles { get; set; } = [];
+
+	/// <summary>Raised while a handle is dragged and at each key. The page puts the values in its draft.</summary>
+	[Parameter]
+	public EventCallback<CurveMove> OnMoved { get; set; }
+
+	[Parameter]
+	public IReadOnlyList<CurveBand> Bands { get; set; } = [];
+
+	[Parameter]
+	public CurveNow? Now { get; set; }
+
+	private ElementReference _plot;
+	private DotNetObjectReference<CurveEditor>? _self;
+	private bool _watching;
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!firstRender)
+			return;
+
+		_self = DotNetObjectReference.Create(this);
+
+		try
+		{
+			await Js.InvokeVoidAsync("adaptiveCurve.watch", _plot, _self);
+			_watching = true;
+		}
+		catch (Exception e) when (JsFault.IsSurvivable(e))
+		{
+			Logger.LogDebug(e, "The graph cannot be dragged in; the keyboard still moves its handles.");
+		}
+	}
+
+	/// <summary>Called by the script with the place a handle is dragged to, as shares of the two axes.</summary>
+	[JSInvokable]
+	public async Task DragTo(string id, double across, double up)
+	{
+		// The handle may have left the page while the call was on its way.
+		if (Handles.FirstOrDefault(handle => handle.Id == id) is not { } held || !double.IsFinite(across) || !double.IsFinite(up))
+			return;
+
+		try
+		{
+			await Move(
+				held,
+				held.Sideways is { } sideways ? Across.Held(Across.ValueAt(across), sideways) : held.X,
+				held.Upright is { } upright ? Up.Held(Up.ValueAt(up), upright) : held.Y);
+		}
+		catch (Exception e)
+		{
+			// Thrown back to the script, a fault in the page's own handler would be told to nobody.
+			await DispatchExceptionAsync(e);
+		}
+	}
+
+	private Task OnKey(string id, KeyboardEventArgs args)
+	{
+		// Looked up at each key: a quick second press still carries the handle as it was drawn before the first.
+		if (args.CtrlKey || args.AltKey || args.MetaKey || Handles.FirstOrDefault(one => one.Id == id) is not { } handle)
+			return Task.CompletedTask;
+
+		bool isSideways = args.Key is "ArrowLeft" or "ArrowRight"
+			|| (args.Key is not ("ArrowUp" or "ArrowDown") && (handle.Upright is null || args.ShiftKey));
+
+		(CurveAxis axis, CurveWay? way, double from) = isSideways
+			? (Across, handle.Sideways, handle.X)
+			: (Up, handle.Upright, handle.Y);
+
+		if (way is null)
+			return Task.CompletedTask;
+
+		double? to = args.Key switch
+		{
+			"ArrowUp" or "ArrowRight" => axis.Moved(from, way, 1),
+			"ArrowDown" or "ArrowLeft" => axis.Moved(from, way, -1),
+			"PageUp" => axis.Moved(from, way, PageSteps),
+			"PageDown" => axis.Moved(from, way, -PageSteps),
+			"Home" => way.Lowest,
+			"End" => way.Highest,
+			_ => null
+		};
+
+		return to is { } value
+			? Move(handle, isSideways ? value : handle.X, isSideways ? handle.Y : value)
+			: Task.CompletedTask;
+	}
+
+	private Task Move(CurveHandle handle, double x, double y) =>
+		x == handle.X && y == handle.Y ? Task.CompletedTask : OnMoved.InvokeAsync(new CurveMove(handle.Id, x, y));
+
+	private static string N(double value) => InvariantNumber.Format(value, 3);
+
+	private static string Share(CurveAxis axis, double value) => N(axis.ShareOf(value) * 100);
+
+	// The drawing's y runs downwards.
+	private string Down(double value) => N(100 - (Up.ShareOf(value) * 100));
+
+	private string Place(double x, double y) => $"--x: {Share(Across, x)}; --y: {Share(Up, y)}";
+
+	private string Place(CurveBand band) =>
+		$"--x: {Share(Across, band.From)}; --width: {N((Across.ShareOf(band.To) - Across.ShareOf(band.From)) * 100)}";
+
+	// Centred on its line, a text at either end would reach outside the graph.
+	private string? AtTheEnd(CurveTick tick) => Across.ShareOf(tick.At) switch
+	{
+		< 0.03 => "first",
+		> 0.97 => "last",
+		_ => null
+	};
+
+	public async ValueTask DisposeAsync()
+	{
+		if (_watching)
+		{
+			try
+			{
+				await Js.InvokeVoidAsync("adaptiveCurve.release", _plot);
+			}
+			catch (Exception e) when (JsFault.IsSurvivable(e))
+			{
+				Logger.LogDebug(e, "The graph's script was gone before the graph.");
+			}
+		}
+
+		_self?.Dispose();
+	}
+}
