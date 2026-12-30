@@ -79,25 +79,6 @@ public static class HaContextExtensions
 		ha.CallService(parts[0], parts[1], target, data);
 	}
 
-	/// <summary>Raises a persistent notification via <c>persistent_notification.create</c>.</summary>
-	/// <remarks>
-	///     Only <c>persistent_notification.create</c> takes an id; <c>notify.persistent_notification</c> does not. With
-	///     an id, re-raising replaces the card instead of stacking one.
-	/// </remarks>
-	public static void NotifyPersistent(this IHaContext ha, string title, string message, string? notificationId = null)
-	{
-		Dictionary<string, object> data = new(StringComparer.Ordinal)
-		{
-			["title"] = title,
-			["message"] = message
-		};
-
-		if (notificationId is { Length: > 0 })
-			data["notification_id"] = notificationId;
-
-		ha.CallService("persistent_notification", "create", data: data);
-	}
-
 	/// <summary>Sets an <c>input_text</c> helper's value.</summary>
 	public static void SetInputText(this IHaContext ha, string entityId, string value) =>
 		ha.CallService("input_text", "set_value", ServiceTarget.FromEntity(entityId), new { value });

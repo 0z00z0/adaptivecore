@@ -39,8 +39,6 @@ They are read on every new connection, and the house does not count as read befo
 - `HomeAssistantFacts.LastStarted` is when Home Assistant last started, to within seconds; `null` until read on the present connection. It is the earliest update of any entity, so without a restart it can still move forward from one connection to the next.
 - What fails is tried again every 30 seconds, and does not hold the house back. Neither raises an event.
 
-Notifications: `context.NotifyPersistent(title, message, id)` raises one inside Home Assistant, and the same id replaces it. For the Companion app the library offers nothing, neither notifications, questions nor their answers: the app calls the `notify` action itself through `CoreApi`, and reads an answer from `Context.Events`.
-
 - **A label is stored and matched by id**, never by name. `IsOff` is not the opposite of `IsOn`: both are false for an unavailable entity.
 
 ## Own switching and who changed something
