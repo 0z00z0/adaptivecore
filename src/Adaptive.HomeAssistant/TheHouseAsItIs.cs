@@ -37,24 +37,24 @@ public sealed class TheHouseAsItIs
 	/// <summary>The model's own reading of the house, or <c>null</c> while the caches are not filled.</summary>
 	public IHaContext? Context => _up?.House;
 
-	/// <summary>The registries behind the model, or <c>null</c> while the caches are not filled.</summary>
-	public IHaRegistry? Registry => _up?.Registry;
+	/// <summary>The registries as last read, or <c>null</c> while the house is not read. Ask again each time.</summary>
+	public RegistrySnapshot? Registry => _up?.Registry.Current;
 
 	/// <summary>What the registry says about one entity: its Area, its labels, its device and whether it is hidden.</summary>
 	public RegistryAnswer About(string entityId)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(entityId);
 
-		if (_up is not { } up)
-			return RegistryAnswer.NothingKnownAbout(entityId);
+		return Registry?.About(entityId) ?? RegistryAnswer.NothingKnownAbout(entityId);
+	}
 
-		return new RegistryAnswer(
-			entityId,
-			up.House.GetAreaFromEntityId(entityId)?.Id,
-			up.Registry.LabelsOf(entityId),
-			up.Registry.DeviceOf(entityId),
-			up.Hidden.Hidden(entityId),
-			up.House.GetEntityRegistration(entityId)?.Platform);
+	/// <summary>The sun's next rising and setting, or <c>null</c> where the house has no sun.</summary>
+	/// <param name="household">The household's zone, as <c>AddAdaptiveApp</c> registers it.</param>
+	public SunTimes? Sun(TimeZoneInfo household)
+	{
+		ArgumentNullException.ThrowIfNull(household);
+
+		return SunTimes.In(this, household);
 	}
 
 	/// <summary>Every entity the house holds in one domain, which is what the settings page offers from.</summary>
@@ -62,11 +62,10 @@ public sealed class TheHouseAsItIs
 		_up is { } up ? up.House.EntityIdsInDomain(domain) : [];
 
 	/// <summary>The model's caches are filled and the registries are readable.</summary>
-	public void CameUp(IHaContext house, IHaRegistry registry, WhatIsHidden hidden) =>
-		_up = new Up(house, registry, hidden);
+	public void CameUp(IHaContext house, HouseRegistry registry) => _up = new Up(house, registry);
 
 	/// <summary>The connection the caches were filled over has gone, so nothing may be read until the next one.</summary>
 	public void HasGone() => _up = null;
 
-	private sealed record Up(IHaContext House, IHaRegistry Registry, WhatIsHidden Hidden);
+	private sealed record Up(IHaContext House, HouseRegistry Registry);
 }
