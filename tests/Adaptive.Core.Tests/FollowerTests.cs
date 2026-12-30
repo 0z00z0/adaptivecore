@@ -161,6 +161,7 @@ public sealed class FollowerTests
 			Read = static (EntityState state, out double value) =>
 				double.TryParse(state.State, NumberStyles.Float, CultureInfo.InvariantCulture, out value),
 			Same = static (one, other) => Math.Abs(one - other) < 0.05,
+			SwitchesOn = static (_, _) => false,
 			Rounded = static (asked, landed) => Math.Abs(asked - landed) <= 0.25,
 			Send = (_, value, _, _) =>
 			{

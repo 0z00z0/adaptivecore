@@ -8,17 +8,26 @@ public sealed record SteeringReason(string Id, Func<string> Text);
 /// <param name="Values">By entity id. A device not named is left alone.</param>
 /// <param name="State">The app's own state id.</param>
 /// <param name="LookAgainAt">When the answer may change by time alone.</param>
-/// <param name="EndsHoldsFrom">Holds begun before this moment end.</param>
+/// <param name="EndsHoldsFrom">What was set manually before this moment ends.</param>
+/// <param name="BegunFor">The deadline the item has begun for, from <see cref="StartInTime.BegunFor"/>. Remembered, and given back in the next question.</param>
+/// <param name="SwitchOnAt">
+/// When a wait ends and the item is to be switched on. Remembered, and given back in the next question. One that has
+/// passed when the app is back is carried out at once, unlike any other switching on after a restart.
+/// </param>
+/// <param name="ReadAt">When the reading behind the wish was taken. A new one lets the wish switch on after a restart.</param>
 public sealed record Wish<T>(
 	IReadOnlyDictionary<string, T> Values,
 	SteeringReason Reason,
 	string State,
 	DateTimeOffset? LookAgainAt = null,
-	DateTimeOffset? EndsHoldsFrom = null);
+	DateTimeOffset? EndsHoldsFrom = null,
+	DateTimeOffset? BegunFor = null,
+	DateTimeOffset? SwitchOnAt = null,
+	DateTimeOffset? ReadAt = null);
 
 /// <summary>Values set manually that stand instead of the wish for a while.</summary>
 /// <param name="Values">By entity id. A device not named is left alone.</param>
-/// <param name="Length"><c>null</c> where the app's length counts.</param>
+/// <param name="Length">What the person chose. It stands for all of it, whatever the app wishes. <c>null</c> where the app's length counts.</param>
 public sealed record Hold<T>(
 	IReadOnlyDictionary<string, T> Values,
 	DateTimeOffset Since,
@@ -50,6 +59,9 @@ public sealed record DeviceKind<T>
 	public required Func<T, T, bool> Same { get; init; }
 
 	public required SendValue<T> Send { get; init; }
+
+	/// <summary>Whether going from the first value to the second switches the device on, which a restart alone never does.</summary>
+	public required Func<T, T, bool> SwitchesOn { get; init; }
 
 	/// <summary>Whether the second value can be the device's rounding of the first.</summary>
 	public Func<T, T, bool> Rounded { get; init; } = static (_, _) => false;

@@ -16,6 +16,7 @@ public sealed record ManualChange<T>(T Value, DateTimeOffset At, ChangeOrigin Or
 /// <param name="Outcome">What the last send did; <c>null</c> before the first and while one is out.</param>
 /// <param name="Said">Home Assistant's own sentence to the last send.</param>
 /// <param name="LookAgainAt">When the value is due to be sent again.</param>
+/// <param name="IsKeptOff">Wanted on, and left off since a restart switches nothing on.</param>
 public sealed record FollowerState<T>(
 	Commanded<T>? Commanded,
 	bool IsReporting,
@@ -24,7 +25,8 @@ public sealed record FollowerState<T>(
 	bool IsNotFollowing,
 	ActionOutcome? Outcome,
 	string? Said,
-	DateTimeOffset? LookAgainAt);
+	DateTimeOffset? LookAgainAt,
+	bool IsKeptOff);
 
 /// <summary>
 /// Brings one device to the wanted value, asks again where it does not follow, and tells the app's own changes from
@@ -32,8 +34,9 @@ public sealed record FollowerState<T>(
 /// </summary>
 /// <remarks>
 ///     Nothing is sent before <see cref="FirstLook"/> has settled what the device already holds. Every change of the
-///     entity goes to <see cref="Heard"/> as it arrives. Each round then calls <see cref="Want"/> or
-///     <see cref="WantNothing"/>.
+///     entity goes to <see cref="Heard"/> as it arrives. Each round then calls <see cref="Want"/>,
+///     <see cref="Stop"/> or <see cref="WantNothing"/>. A device a first look found off is switched on only once the
+///     app has wished it off, or wished nothing, in between, or where <see cref="Want"/> is told that it may.
 /// </remarks>
 public sealed class Follower<T>
 {
@@ -74,6 +77,9 @@ public sealed class Follower<T>
 	private bool _takenOver;
 	private bool _firstWishSeen;
 	private Known? _firstWish;
+
+	private bool _switchesNothingOn;
+	private bool _keptOff;
 
 	private Order? _wanted;
 	private Known? _asked;
@@ -137,7 +143,8 @@ public sealed class Follower<T>
 					_notFollowing,
 					_outcome,
 					_said,
-					_wanted is null ? null : _due);
+					_wanted is null ? null : _due,
+					_keptOff);
 		}
 	}
 
@@ -163,7 +170,9 @@ public sealed class Follower<T>
 	/// <summary>Says what the device is to be. Sends where needed, without waiting for the answer.</summary>
 	/// <param name="state">The app's own state id, for the command log.</param>
 	/// <param name="isChosen">Whether a person asked for the value, which is sent even to a device taken over as it stands.</param>
-	public void Want(T value, SteeringReason reason, string state, bool isChosen, CancellationToken token)
+	/// <param name="maySwitchOn">Whether the value may switch on a device the first look found off.</param>
+	public void Want(
+		T value, SteeringReason reason, string state, bool isChosen, CancellationToken token, bool maySwitchOn = false)
 	{
 		ArgumentNullException.ThrowIfNull(reason);
 
@@ -174,7 +183,7 @@ public sealed class Follower<T>
 		{
 			Commanded<T>? before = _commanded;
 
-			_wanted = new Order(value, reason, state, isChosen, token);
+			_wanted = new Order(value, reason, state, isChosen, maySwitchOn || isChosen, token);
 			order = Next();
 			changed = !ReferenceEquals(before, _commanded);
 		}
@@ -191,17 +200,46 @@ public sealed class Follower<T>
 	{
 		lock (_gate)
 		{
-			_wanted = null;
-			_asked = null;
-			_notFollowing = false;
-			Rest();
+			LeaveAlone();
 
 			if (_looked && _reported is not null)
 			{
 				_firstWishSeen = true;
 				_firstWish = null;
+				_switchesNothingOn = false;
 			}
 		}
+	}
+
+	/// <summary>Leaves the device alone while something stands in the way of what the app wishes.</summary>
+	/// <remarks>The way opening is not a new wish, so it switches on nothing the first look left off.</remarks>
+	public void Stop(T wished)
+	{
+		lock (_gate)
+		{
+			LeaveAlone();
+
+			if (!_looked || _reported is not { } reported || _state is not { } state)
+				return;
+
+			if (!_firstWishSeen)
+			{
+				_firstWishSeen = true;
+				_firstWish = new Known(wished);
+			}
+
+			if (!_kind.SwitchesOn(reported.Value, _kind.Fit(wished, state)))
+				_switchesNothingOn = false;
+		}
+	}
+
+	private void LeaveAlone()
+	{
+		_wanted = null;
+		_asked = null;
+		_notFollowing = false;
+		_keptOff = false;
+		Rest();
 	}
 
 	// A listener that fails, such as a full disk, must not stop a command already noted as sent.
@@ -282,10 +320,18 @@ public sealed class Follower<T>
 
 			_asked = new Known(value);
 			_notFollowing = false;
+			_switchesNothingOn = _keptOff = false;
 			Rest();
 
 			return null;
 		}
+
+		_keptOff = _switchesNothingOn && !wanted.MaySwitchOn && _kind.SwitchesOn(reported.Value, value);
+
+		if (_keptOff)
+			return null;
+
+		_switchesNothingOn = false;
 
 		if (_takenOver && !wanted.IsChosen)
 		{
@@ -360,6 +406,7 @@ public sealed class Follower<T>
 	{
 		_state = state;
 		_looked = true;
+		_switchesNothingOn = true;
 		Rest();
 
 		if (!TryRead(state, out T? value))
@@ -575,5 +622,5 @@ public sealed class Follower<T>
 
 	private sealed record Known(T Value);
 
-	private sealed record Order(T Value, SteeringReason Reason, string State, bool IsChosen, CancellationToken Token);
+	private sealed record Order(T Value, SteeringReason Reason, string State, bool IsChosen, bool MaySwitchOn, CancellationToken Token);
 }

@@ -26,6 +26,9 @@ internal sealed class Holds<T>(DeviceKind<T> kind, Func<string, TimeSpan?> lengt
 	private readonly Dictionary<string, Hold<T>> _holds = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, HoldEnd> _ends = new(StringComparer.Ordinal);
 
+	// Per device, since a newer wish ends only what was set before it.
+	private readonly Dictionary<string, Dictionary<string, DateTimeOffset>> _setAt = new(StringComparer.Ordinal);
+
 	// Only a touch can set an item to the wish: a plan that happens to pass the held value ends nothing.
 	private readonly HashSet<string> _touched = new(StringComparer.Ordinal);
 
@@ -74,7 +77,7 @@ internal sealed class Holds<T>(DeviceKind<T> kind, Func<string, TimeSpan?> lengt
 	/// <summary>Takes a press that chooses values. A hold it begins stands until <see cref="Settle"/> ends it.</summary>
 	/// <param name="closed">The reason of the first closed gate that stops presses.</param>
 	/// <param name="reporting">Whether any device of the item reports.</param>
-	/// <param name="length">The press's own length; <c>null</c> for the app's.</param>
+	/// <param name="length">The length the person chose; <c>null</c> for the app's.</param>
 	public PressAnswer Press(
 		string itemId,
 		IReadOnlyDictionary<string, T> values,
@@ -131,8 +134,22 @@ internal sealed class Holds<T>(DeviceKind<T> kind, Func<string, TimeSpan?> lengt
 			if (EndOf(itemId, hold) is { } end && end <= now)
 				return End(itemId, end, HoldEndings.TimeUp);
 
-			if (wish.EndsHoldsFrom is { } from && from <= now && hold.Since < from)
-				return End(itemId, from, HoldEndings.NewerWish);
+			// A chosen length is kept to, also where the value is what the app wishes already.
+			if (hold.Length is not null)
+				return null;
+
+			if (wish.EndsHoldsFrom is { } from && from <= now)
+			{
+				Dictionary<string, T> left = hold.Values
+					.Where(value => SetAt(itemId, value.Key, hold) >= from)
+					.ToDictionary(StringComparer.Ordinal);
+
+				if (left.Count == 0)
+					return End(itemId, from, HoldEndings.NewerWish);
+
+				if (left.Count < hold.Values.Count)
+					_holds[itemId] = hold = hold with { Values = left };
+			}
 
 			return touched && IsAsWished(hold, wish, devices) ? End(itemId, now, HoldEndings.SetToWish) : null;
 		}
@@ -159,6 +176,7 @@ internal sealed class Holds<T>(DeviceKind<T> kind, Func<string, TimeSpan?> lengt
 			_holds.Remove(itemId);
 			_ends.Remove(itemId);
 			_touched.Remove(itemId);
+			_setAt.Remove(itemId);
 		}
 	}
 
@@ -176,8 +194,16 @@ internal sealed class Holds<T>(DeviceKind<T> kind, Func<string, TimeSpan?> lengt
 
 		Dictionary<string, T> values = new(standing?.Values ?? touch.Values, StringComparer.Ordinal);
 
+		// What is held from before a restart has only the hold's own time.
+		if (standing is null || !_setAt.TryGetValue(itemId, out Dictionary<string, DateTimeOffset>? setAt))
+			_setAt[itemId] = setAt = values.Keys.ToDictionary(
+				entityId => entityId, _ => standing?.Since ?? touch.Since, StringComparer.Ordinal);
+
 		foreach ((string entityId, T value) in touch.Values)
+		{
 			values[entityId] = value;
+			setAt[entityId] = touch.Since;
+		}
 
 		_holds[itemId] = touch with
 		{
@@ -191,6 +217,11 @@ internal sealed class Holds<T>(DeviceKind<T> kind, Func<string, TimeSpan?> lengt
 
 	private DateTimeOffset? EndOf(string itemId, Hold<T> hold) => hold.Since + (hold.Length ?? lengthFor(itemId));
 
+	private DateTimeOffset SetAt(string itemId, string entityId, Hold<T> hold) =>
+		_setAt.TryGetValue(itemId, out Dictionary<string, DateTimeOffset>? setAt) && setAt.TryGetValue(entityId, out DateTimeOffset at)
+			? at
+			: hold.Since;
+
 	private HoldEnd End(string itemId, DateTimeOffset at, string reasonId)
 	{
 		// Never before the change that began the hold, also where the device's clock is ahead.
@@ -198,6 +229,7 @@ internal sealed class Holds<T>(DeviceKind<T> kind, Func<string, TimeSpan?> lengt
 			at = hold.Since;
 
 		_touched.Remove(itemId);
+		_setAt.Remove(itemId);
 
 		return _ends[itemId] = new HoldEnd(at, reasonId);
 	}

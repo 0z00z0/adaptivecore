@@ -30,10 +30,12 @@ public enum GateUse
 public sealed record Reading<T>(T Value, DateTimeOffset Since);
 
 /// <summary>One device as it stands.</summary>
-public sealed record DeviceStanding<T>(Commanded<T>? Commanded, Reading<T>? Reported, bool Following);
+/// <param name="KeptOff">Wanted on, and left off since a restart switches nothing on.</param>
+public sealed record DeviceStanding<T>(Commanded<T>? Commanded, Reading<T>? Reported, bool Following, bool KeptOff);
 
 /// <summary>One item as it stands.</summary>
 /// <param name="State">The app's own state id.</param>
+/// <param name="Reason">What a page says: the hold's, else the closed gate's, else the wish's.</param>
 /// <param name="Devices">By entity id.</param>
 public sealed record ItemStanding<T>(
 	string State,

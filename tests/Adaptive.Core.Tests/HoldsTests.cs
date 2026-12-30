@@ -31,6 +31,7 @@ public sealed class HoldsTests : IDisposable
 		{
 			Read = (EntityState state, out double value) => double.TryParse(state.State, out value),
 			Same = (one, other) => Math.Abs(one - other) < 0.05,
+			SwitchesOn = (_, _) => false,
 			Fit = (value, _) => Math.Round(value * 2, MidpointRounding.AwayFromZero) / 2,
 			Send = (_, _, _, _) => throw new InvalidOperationException("A hold sends nothing.")
 		};
@@ -73,7 +74,7 @@ public sealed class HoldsTests : IDisposable
 	}
 
 	[Fact]
-	public void The_apps_length_counts_for_a_running_hold_but_not_over_the_presss_own()
+	public void The_apps_length_counts_for_a_running_hold_too()
 	{
 		Change(First, 25, Start);
 		_time.Now = Start.AddMinutes(40);
@@ -84,9 +85,6 @@ public sealed class HoldsTests : IDisposable
 
 		_length = TimeSpan.FromMinutes(30);
 		Assert.Equal(HoldEndings.TimeUp, Settle()?.ReasonId);
-
-		Press(25, length: TimeSpan.FromHours(3));
-		Assert.Equal(_time.Now.AddHours(3), _holds.EndsAt(Item));
 	}
 
 	[Fact]
@@ -119,6 +117,31 @@ public sealed class HoldsTests : IDisposable
 
 		Assert.Null(Settle(endsFrom: Start));
 		Assert.Equal(HoldEndings.NewerWish, Settle(endsFrom: Start.AddMinutes(1))?.ReasonId);
+	}
+
+	[Fact]
+	public void A_chosen_length_is_kept_to_also_at_the_value_the_app_wishes()
+	{
+		Press(21, length: TimeSpan.FromHours(3));
+		_time.Now = Start.AddMinutes(170);
+
+		Assert.Null(Settle(wish: 21));
+		Assert.Null(Settle(wish: 17, endsFrom: Start.AddHours(1)));
+		Assert.Equal(Start.AddHours(3), _holds.EndsAt(Item));
+
+		_time.Now = Start.AddHours(3);
+		Assert.Equal(HoldEndings.TimeUp, Settle(wish: 17)?.ReasonId);
+	}
+
+	[Fact]
+	public void A_device_touched_after_a_newer_wish_does_not_keep_the_older_value_of_another()
+	{
+		Change(First, 25, Start);
+		Change(Second, 26, Start.AddMinutes(2));
+		_time.Now = Start.AddMinutes(3);
+
+		Assert.Null(Settle(endsFrom: Start.AddMinutes(1)));
+		Assert.Equal([new(Second, 26)], _holds.Current(Item)!.Values);
 	}
 
 	[Fact]
