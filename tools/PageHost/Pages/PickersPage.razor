@@ -7,34 +7,97 @@
 
 <div class="rows one">
 	<div class="field">
-		<label for="one">EntityPicker</label>
-		<EntityPicker Id="one" @bind-Value="_entity" Options="MadeUpHouse.Lights" Others="MadeUpHouse.Switches" CurrentAreaId="room_b" Lookup="MadeUpHouse.Lookup" />
+		<label for="one">PickOne</label>
+		<PickOne Id="one" @bind-Value="_entity" Options="MadeUpHouse.Lights" Others="MadeUpHouse.Switches" CurrentGroupId="room_b" Lookup="MadeUpHouse.Lookup" NoneLabel="None" />
 	</div>
 	<div class="field">
-		<label for="unknown">EntityPicker 2</label>
-		<EntityPicker Id="unknown" @bind-Value="_unknown" Options="MadeUpHouse.Lights" Lookup="MadeUpHouse.Lookup" />
+		<label for="thousand">PickOne 1000</label>
+		<PickOne Id="thousand" @bind-Value="_sensor" Options="MadeUpHouse.Many" CurrentGroupId="room_7" />
 	</div>
 	<div class="field">
-		<label for="empty">EntityPicker 3</label>
-		<EntityPicker Id="empty" />
+		<label for="room">PickOne RoomsToPick, Send</label>
+		<PickOne Id="room" Value="@_room" Send="@TakeRoom" Options="MadeUpHouse.RoomsToPick" AnyText="true" />
 	</div>
 	<div class="field">
-		<label for="many">EntityListPicker</label>
-		<EntityListPicker Id="many" @bind-Value="_entities" Options="MadeUpHouse.Lights" Lookup="MadeUpHouse.Lookup" />
+		<span>PickOne Send, Label</span>
+		<PickOne Label="Room" Value="room_a" Send="@RefuseRoom" Options="MadeUpHouse.RoomsToPick" AnyText="true" />
 	</div>
 	<div class="field">
-		<label for="label">LabelPicker</label>
-		<LabelPicker Id="label" @bind-Value="_label" Options="MadeUpHouse.Labels" />
+		<label for="unknown">PickOne Lookup</label>
+		<PickOne Id="unknown" @bind-Value="_unknown" Options="MadeUpHouse.Lights" Lookup="MadeUpHouse.Lookup" />
 	</div>
 	<div class="field">
-		<label for="nolabel">LabelPicker 2</label>
-		<LabelPicker Id="nolabel" />
+		<label for="locked">PickOne Why</label>
+		<PickOne Id="locked" Value="light.example_1" Options="MadeUpHouse.Lights" Why="Why 1" />
+	</div>
+	<div class="field">
+		<label for="empty">PickOne EmptyNote</label>
+		<PickOne Id="empty" @bind-Value="_typed" EmptyNote="EmptyNote 1" />
+	</div>
+	<div class="field">
+		<label for="label">PickOne Labels</label>
+		<PickOne Id="label" @bind-Value="_label" Options="MadeUpHouse.Labels" CanType="false" NoneLabel="None" />
+	</div>
+	<div class="field">
+		<label for="nolabel">PickOne Labels 2</label>
+		<PickOne Id="nolabel" CanType="false" NoneLabel="None" EmptyNote="EmptyNote 2" />
+	</div>
+	<div class="field">
+		<label for="addresses">PickSeveral AnyText</label>
+		<PickSeveral Id="addresses" @bind-Value="_addresses" AnyText="true" Placeholder="http://192.0.2.1:8123" />
+	</div>
+	<div class="field">
+		<label for="refused">PickSeveral Send</label>
+		<PickSeveral Id="refused" Value="@_sent" Send="@TakeTwo" Options="MadeUpHouse.Lights" Lookup="MadeUpHouse.Lookup" />
+	</div>
+	<div class="field">
+		<label for="many">PickSeveral</label>
+		<PickSeveral Id="many" @bind-Value="_entities" Options="MadeUpHouse.Lights" Others="MadeUpHouse.Switches" Lookup="MadeUpHouse.Lookup" />
+	</div>
+	<div class="field">
+		<label for="last">PickOne 1000, 2</label>
+		<PickOne Id="last" @bind-Value="_last" Options="MadeUpHouse.Many" />
 	</div>
 </div>
 
 @code {
 	private string? _entity;
+	private string? _sensor;
+	private string? _last = "sensor.example_990";
+	private string? _room = "room_a";
 	private string? _unknown = "switch.unknown_1";
-	private IReadOnlyList<string> _entities = ["light.example_1", "light.unknown_1"];
+	private string? _typed;
 	private string? _label;
+	private IReadOnlyList<string> _addresses = [];
+	private IReadOnlyList<string> _sent = ["light.example_1"];
+	private IReadOnlyList<string> _entities = ["light.example_1", "light.unknown_1", "light.example_3"];
+
+	private async Task<string?> TakeRoom(string? room)
+	{
+		await Task.Delay(1500);
+		_room = room;
+		StateHasChanged();
+
+		return null;
+	}
+
+	private static async Task<string?> RefuseRoom(string? room)
+	{
+		await Task.Delay(1500);
+
+		return "Refusal 1";
+	}
+
+	private async Task<string?> TakeTwo(IReadOnlyList<string> entities)
+	{
+		await Task.Delay(1000);
+
+		if (entities.Count > 2)
+			return "Refusal 2";
+
+		_sent = entities;
+		StateHasChanged();
+
+		return null;
+	}
 }

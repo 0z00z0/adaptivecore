@@ -1,0 +1,270 @@
+@namespace Adaptive.Controls
+@inject ILogger<PickSeveral> Logger
+@inject IStringLocalizer<ControlsStrings> Words
+@* Chips and not a browser multi-select: that needs ctrl-click for a second item and silently drops the list
+   without it. *@
+
+<div class="list-picker">
+	@if (Chosen.Count == 0)
+	{
+		<div class="list-empty">@(EmptyLabel ?? Words["NothingListed"])</div>
+	}
+	else
+	{
+		<ul class="chips" aria-label="@Label">
+			@foreach (string id in Chosen)
+			{
+				string name = PickList.NameOf(id, Known, Lookup);
+
+				<li class="chip" @key="@id">
+					@* An id nothing can name names itself, and is written once. *@
+					@if (!string.Equals(name, id, StringComparison.Ordinal))
+					{
+						<span class="chip-name">@name</span>
+					}
+					@if (CanType || string.Equals(name, id, StringComparison.Ordinal))
+					{
+						<code class="chip-id">@id</code>
+					}
+					@if (PickList.IsGone(id, Known, Lookup))
+					{
+						<span class="chip-gone">@Words["NoLongerThere"]</span>
+					}
+					<button type="button"
+							class="chip-remove"
+							title="@Words["Remove", name]"
+							aria-label="@Words["Remove", name]"
+							aria-disabled="@(IsLocked ? "true" : null)"
+							@ref="_removes[id]"
+							@onclick="() => Remove(id)">&times;</button>
+				</li>
+			}
+		</ul>
+	}
+
+	<div class="picker picker-addrow">
+		@if (HasOptions)
+		{
+			<Picker Id="@Id"
+					Label="@Label"
+					Text="@(AddLabel ?? Words["AddMore"])"
+					Picked="@Add"
+					Options="@Unpicked(Options)"
+					Others="@Unpicked(Others)"
+					CurrentGroupId="@CurrentGroupId"
+					CanType="@CanType"
+					AnyText="@AnyText"
+					StaysOpen="true"
+					IsLocked="@IsLocked"
+					DescribedBy="@Described"
+					@ref="_picker" />
+		}
+		else
+		{
+			@if (CanType)
+			{
+				<input type="text"
+					   id="@Id"
+					   class="picker-text"
+					   placeholder="@(Placeholder ?? (AnyText ? null : "domain.entity_id"))"
+					   aria-label="@Label"
+					   aria-describedby="@Described"
+					   readonly="@IsLocked"
+					   @ref="_field"
+					   @bind="_text"
+					   @bind:event="oninput"
+					   @onkeydown="OnFieldKeyDown" />
+				<button type="button" class="picker-add" aria-disabled="@(IsLocked || Typed is null ? "true" : null)" @onclick="AddTyped">@Words["Add"]</button>
+			}
+			@if (Note is { Length: > 0 })
+			{
+				<span class="picker-note" id="@(_key + "empty")">@Note</span>
+			}
+		}
+		<SendNote Sending="@_sending" Why="@Why" Id="@(_key + "why")" />
+	</div>
+</div>
+
+@code {
+	/// <summary>The id of the text field or button that adds one, for a label's for attribute.</summary>
+	[Parameter]
+	public string? Id { get; set; }
+
+	/// <summary>What is chosen here, for a screen reader, where no label element points at <see cref="Id"/>.</summary>
+	[Parameter]
+	public string? Label { get; set; }
+
+	/// <summary>The chosen ids, in order; never <c>null</c>.</summary>
+	[Parameter]
+	public IReadOnlyList<string> Value { get; set; } = [];
+
+	/// <summary>Raised with the complete new list whenever it changes.</summary>
+	[Parameter]
+	public EventCallback<IReadOnlyList<string>> ValueChanged { get; set; }
+
+	/// <summary>For a list that leaves the app, in place of <see cref="ValueChanged"/>: <c>null</c> when taken, or the refusal.</summary>
+	[Parameter]
+	public Func<IReadOnlyList<string>, Task<string?>>? Send { get; set; }
+
+	/// <summary>Why it cannot be changed now. Locks the control.</summary>
+	[Parameter]
+	public string? Why { get; set; }
+
+	/// <summary>What belongs in this field.</summary>
+	[Parameter]
+	public IReadOnlyList<PickOption> Options { get; set; } = [];
+
+	/// <summary>Everything else the field accepts, offered behind a press.</summary>
+	[Parameter]
+	public IReadOnlyList<PickOption> Others { get; set; } = [];
+
+	/// <summary>The group listed first, such as the room being set up.</summary>
+	[Parameter]
+	public string? CurrentGroupId { get; set; }
+
+	/// <summary>What stands in place of the chips while nothing is chosen.</summary>
+	[Parameter]
+	public string? EmptyLabel { get; set; }
+
+	/// <summary>What the button that opens the list says.</summary>
+	[Parameter]
+	public string? AddLabel { get; set; }
+
+	/// <summary>Whether an id no list has may be typed. The ids are shown only then.</summary>
+	[Parameter]
+	public bool CanType { get; set; } = true;
+
+	/// <summary>Whether any single word may be typed, as an address or a room's id; otherwise an id reads <c>domain.name</c>.</summary>
+	[Parameter]
+	public bool AnyText { get; set; }
+
+	/// <summary>An example of what to type, in the empty text field.</summary>
+	[Parameter]
+	public string? Placeholder { get; set; }
+
+	/// <summary>Why there is nothing to pick, and where such a thing is made.</summary>
+	[Parameter]
+	public string? EmptyNote { get; set; }
+
+	/// <summary>What an id outside the lists is called, and whether it exists. Left unset, the lists hold all there is.</summary>
+	[Parameter]
+	public PickLookup? Lookup { get; set; }
+
+	private readonly string _key = $"pick-{Guid.NewGuid():N}-";
+	private readonly Dictionary<string, ElementReference> _removes = new(StringComparer.Ordinal);
+
+	private Sending<IReadOnlyList<string>> _sending = null!;
+	private string? _text;
+
+	private Picker? _picker;
+	private ElementReference _field;
+
+	// What takes the keyboard after the next render. Focus can move only once the element is on the page.
+	private Func<Task>? _focusNext;
+
+	// Asked of the whole lists: with everything picked, there is still an id to type.
+	private bool HasOptions => Options.Count > 0 || Others.Count > 0;
+
+	private bool IsLocked => Why is { Length: > 0 } || _sending.IsRunning;
+
+	// One listed twice in an old document is drawn once.
+	private IReadOnlyList<string> Chosen => [.. _sending.Shown(Value).Distinct(StringComparer.Ordinal)];
+
+	private IReadOnlyList<PickOption> Known => [.. Options, .. Others];
+
+	private string? Typed => PickList.TypedId(_text, [], AnyText);
+
+	// With no list to expect, as for addresses, an empty one needs no explaining.
+	private string? Note => EmptyNote ?? (AnyText ? null : (CanType ? Words["NothingToPick"] : Words["NothingListed"]).Value);
+
+	private string? Described =>
+		string.Join(' ', new[] { !HasOptions && Note is { Length: > 0 } ? _key + "empty" : null, Why is { Length: > 0 } ? _key + "why" : null }
+			.OfType<string>()) is { Length: > 0 } ids ? ids : null;
+
+	protected override void OnInitialized() => _sending = new Sending<IReadOnlyList<string>>(Words, Logger);
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_focusNext is not { } next)
+			return;
+
+		_focusNext = null;
+
+		try
+		{
+			await next();
+		}
+		catch (Exception e) when (JsFault.IsSurvivable(e))
+		{
+			// The page has gone. The change is made without the focus.
+		}
+	}
+
+	// What is chosen is not offered again: the same light listed twice is commanded twice.
+	private IReadOnlyList<PickOption> Unpicked(IReadOnlyList<PickOption> options)
+	{
+		HashSet<string> chosen = new(Chosen, StringComparer.Ordinal);
+
+		return [.. options.Where(option => !chosen.Contains(option.Id))];
+	}
+
+	private Task OnFieldKeyDown(KeyboardEventArgs args) => args.Key == "Enter" ? AddTyped() : Task.CompletedTask;
+
+	private async Task AddTyped()
+	{
+		if (IsLocked || Typed is not { } typed)
+			return;
+
+		_focusNext = FocusOnAdd;
+
+		// A refused one stays in the field, to be mended or sent again.
+		if (await Add(typed))
+			_text = null;
+	}
+
+	private Task<bool> Add(string? id) =>
+		id is null || Chosen.Contains(id, StringComparer.Ordinal) ? Task.FromResult(true) : Commit([.. Chosen, id]);
+
+	private Task Remove(string id)
+	{
+		if (IsLocked)
+			return Task.CompletedTask;
+
+		List<string> left = [.. Chosen];
+		int at = left.IndexOf(id);
+
+		left.Remove(id);
+
+		_focusNext = at >= 0 && at < left.Count
+			? () => _removes[left[at]].FocusAsync().AsTask()
+			: FocusOnAdd;
+
+		return Commit(left);
+	}
+
+	private Task FocusOnAdd() =>
+		_picker is not null && HasOptions ? _picker.FocusAsync()
+		: CanType ? _field.FocusAsync().AsTask()
+		: Task.CompletedTask;
+
+	private async Task<bool> Commit(IReadOnlyList<string> updated)
+	{
+		if (IsLocked)
+			return false;
+
+		if (Send is { } send)
+		{
+			bool taken = await _sending.Run(updated, send);
+
+			// The refusal stands beneath the button, where an open list would cover it.
+			if (!taken)
+				_picker?.CloseList();
+
+			return taken;
+		}
+
+		await ValueChanged.InvokeAsync(updated);
+
+		return true;
+	}
+}

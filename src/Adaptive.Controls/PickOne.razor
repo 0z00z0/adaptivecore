@@ -1,0 +1,150 @@
+@namespace Adaptive.Controls
+@inject ILogger<PickOne> Logger
+@inject IStringLocalizer<ControlsStrings> Words
+@* The text field exists because pages are served before Home Assistant has been read, and because an entity may
+   be named here before it exists. *@
+
+<div class="picker">
+	@if (!HasOptions && CanType)
+	{
+		<input type="text"
+			   id="@Id"
+			   class="picker-text"
+			   placeholder="@(Placeholder ?? (AnyText ? null : "domain.entity_id"))"
+			   aria-label="@Label"
+			   aria-describedby="@Described"
+			   readonly="@IsLocked"
+			   @bind:get="Current"
+			   @bind:set="Commit" />
+	}
+	else if (HasOptions || Current is not null)
+	{
+		<Picker Id="@Id"
+				Label="@Label"
+				Text="@Shown"
+				Hint="@(CanType ? Current : null)"
+				Value="@Current"
+				Picked="@Commit"
+				Options="@Options"
+				Others="@Others"
+				CurrentGroupId="@CurrentGroupId"
+				NoneLabel="@NoneLabel"
+				CanType="@CanType"
+				AnyText="@AnyText"
+				IsLocked="@IsLocked"
+				DescribedBy="@Described" />
+	}
+
+	@if (Note is { Length: > 0 })
+	{
+		<span class="picker-note" id="@(_key + "empty")">@Note</span>
+	}
+	@if (IsGone)
+	{
+		<span class="picker-note bad" id="@(_key + "gone")">@Words["NoLongerThere"]</span>
+	}
+	<SendNote Sending="@_sending" Why="@Why" Id="@(_key + "why")" />
+</div>
+
+@code {
+	/// <summary>The id of the text field or button, for a label's for attribute.</summary>
+	[Parameter]
+	public string? Id { get; set; }
+
+	/// <summary>What is chosen here, for a screen reader, where no label element points at <see cref="Id"/>.</summary>
+	[Parameter]
+	public string? Label { get; set; }
+
+	[Parameter]
+	public string? Value { get; set; }
+
+	[Parameter]
+	public EventCallback<string?> ValueChanged { get; set; }
+
+	/// <summary>For a choice that leaves the app, in place of <see cref="ValueChanged"/>: <c>null</c> when taken, or the refusal.</summary>
+	[Parameter]
+	public Func<string?, Task<string?>>? Send { get; set; }
+
+	/// <summary>Why it cannot be changed now. Locks the control.</summary>
+	[Parameter]
+	public string? Why { get; set; }
+
+	/// <summary>What belongs in this field.</summary>
+	[Parameter]
+	public IReadOnlyList<PickOption> Options { get; set; } = [];
+
+	/// <summary>Everything else the field accepts, offered behind a press.</summary>
+	[Parameter]
+	public IReadOnlyList<PickOption> Others { get; set; } = [];
+
+	/// <summary>The group listed first, such as the room being set up.</summary>
+	[Parameter]
+	public string? CurrentGroupId { get; set; }
+
+	/// <summary>The first row, which clears the field. Left unset, one has to be chosen.</summary>
+	[Parameter]
+	public string? NoneLabel { get; set; }
+
+	/// <summary>What the field says while nothing is chosen, where that is not <see cref="NoneLabel"/>.</summary>
+	[Parameter]
+	public string? Prompt { get; set; }
+
+	/// <summary>Whether an id no list has may be typed. The ids are shown only then.</summary>
+	[Parameter]
+	public bool CanType { get; set; } = true;
+
+	/// <summary>Whether any single word may be typed as an id, as a room's; otherwise one reads <c>domain.name</c>.</summary>
+	[Parameter]
+	public bool AnyText { get; set; }
+
+	/// <summary>An example of an id, in the empty text field.</summary>
+	[Parameter]
+	public string? Placeholder { get; set; }
+
+	/// <summary>Why there is nothing to pick, and where such a thing is made.</summary>
+	[Parameter]
+	public string? EmptyNote { get; set; }
+
+	/// <summary>What an id outside the lists is called, and whether it exists. Left unset, the lists hold all there is.</summary>
+	[Parameter]
+	public PickLookup? Lookup { get; set; }
+
+	private readonly string _key = $"pick-{Guid.NewGuid():N}-";
+
+	private Sending<string?> _sending = null!;
+
+	private bool HasOptions => Options.Count > 0 || Others.Count > 0;
+
+	private string? Note => HasOptions ? null : EmptyNote ?? (CanType ? Words["NothingToPick"] : Words["NothingListed"]).Value;
+
+	private bool IsLocked => Why is { Length: > 0 } || _sending.IsRunning;
+
+	private string? Current => _sending.Shown(Value) is { Length: > 0 } value ? value : null;
+
+	private IReadOnlyList<PickOption> Known => [.. Options, .. Others];
+
+	private bool IsGone => Current is { } id && PickList.IsGone(id, Known, Lookup);
+
+	// What is chosen is never dropped: one that is gone has to be seen to be replaced.
+	private string Shown => Current is { } id ? PickList.NameOf(id, Known, Lookup) : Prompt ?? NoneLabel ?? Words["NoneChosen"];
+
+	private string? Described =>
+		string.Join(' ', new[] { Note is { Length: > 0 } ? _key + "empty" : null, IsGone ? _key + "gone" : null, Why is { Length: > 0 } ? _key + "why" : null }
+			.OfType<string>()) is { Length: > 0 } ids ? ids : null;
+
+	protected override void OnInitialized() => _sending = new Sending<string?>(Words, Logger);
+
+	private async Task Commit(string? raw)
+	{
+		// "" is none here at the edge: stored, it would be looked up as an id nobody has.
+		string? value = string.IsNullOrWhiteSpace(raw) ? null : raw.Trim();
+
+		if (IsLocked || (value is null && NoneLabel is null) || string.Equals(value, Current, StringComparison.Ordinal))
+			return;
+
+		if (Send is { } send)
+			await _sending.Run(value, send);
+		else
+			await ValueChanged.InvokeAsync(value);
+	}
+}

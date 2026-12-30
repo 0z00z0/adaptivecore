@@ -6,17 +6,24 @@ namespace PageHost;
 /// <summary>Rooms, entities and labels no house has.</summary>
 public static class MadeUpHouse
 {
-	public static readonly IReadOnlyList<EntityOption> Lights =
+	public static readonly IReadOnlyList<PickOption> Lights =
 	[
-		new("light.example_1", "Lamp 1", "Room A", "room_a"),
-		new("light.example_2", "Lamp 2", "Room A", "room_a"),
-		new("light.example_3", "Lamp 3", "Room B", "room_b"),
-		new("light.example_4", "Lamp 4", null)
+		new("light.example_1", "Lamp 1", "room_a", "Room A"),
+		new("light.example_2", "Lamp 2", "room_a", "Room A"),
+		new("light.example_3", "Lamp 3", "room_b", "Room B"),
+		new("light.example_4", "Lamp 4")
 	];
 
-	public static readonly IReadOnlyList<EntityOption> Switches = [new("switch.example_1", "Plug 1", "Room B", "room_b")];
+	public static readonly IReadOnlyList<PickOption> Switches = [new("switch.example_1", "Plug 1", "room_b", "Room B")];
 
-	public static readonly IReadOnlyList<LabelOption> Labels = [new("example_1", "Label 1"), new("example_2", "Label 2")];
+	/// <summary>As many entities as a large house has, in 40 rooms.</summary>
+	public static readonly IReadOnlyList<PickOption> Many =
+	[
+		.. Enumerable.Range(0, 1000).Select(at =>
+			new PickOption($"sensor.example_{at + 1}", $"Sensor {at + 1}", $"room_{at / 25 + 1}", $"Room {at / 25 + 1}"))
+	];
+
+	public static readonly IReadOnlyList<PickOption> Labels = [new("example_1", "Label 1"), new("example_2", "Label 2")];
 
 	/// <summary>In the order <c>EntityOffers.Rooms()</c> gives them.</summary>
 	public static readonly IReadOnlyList<RoomOption> Rooms =
@@ -27,7 +34,13 @@ public static class MadeUpHouse
 		new("room_d", "Room D", null, null)
 	];
 
-	public static readonly EntityLookup Lookup = new(
-		id => Lights.Concat(Switches).FirstOrDefault(option => option.EntityId == id)?.FriendlyName ?? id,
-		id => Lights.Concat(Switches).Any(option => option.EntityId == id));
+	/// <summary>As <c>EntityOffers.RoomsToPick()</c> gives them, with a note of the app's own.</summary>
+	public static readonly IReadOnlyList<PickOption> RoomsToPick =
+	[
+		.. Rooms.Select(room => new PickOption(room.Id, room.Name, room.FloorId, room.FloorName, room.Id == "room_b" ? "Note 1" : null))
+	];
+
+	public static readonly PickLookup Lookup = new(
+		id => Lights.Concat(Switches).FirstOrDefault(option => option.Id == id)?.Name ?? id,
+		id => Lights.Concat(Switches).Any(option => option.Id == id));
 }
