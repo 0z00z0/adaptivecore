@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using Adaptive.Languages;
 using Adaptive.Steering;
 using Adaptive.Storage;
 
@@ -70,10 +71,10 @@ public sealed class SteeringNumbersTests
 	public void A_start_before_a_clock_change_counts_the_hours_that_pass(string now, string deadline, string start)
 	{
 		DateTimeOffset moment = DateTimeOffset.Parse(now, null);
-		DateTimeOffset? readyBy = StartInTime.Earliest(moment, Zone, [], [new TimeOnly(6, 0)]);
+		DateTimeOffset readyBy = WallClock.Next(moment, new TimeOnly(6, 0), Zone);
 
 		Assert.Equal(DateTimeOffset.Parse(deadline, null), readyBy);
-		Assert.Equal(DateTimeOffset.Parse(start, null), StartInTime.For(moment, readyBy!.Value, TimeSpan.FromHours(4)).StartAt);
+		Assert.Equal(DateTimeOffset.Parse(start, null), StartInTime.For(moment, readyBy, TimeSpan.FromHours(4)).StartAt);
 	}
 
 	[Fact]

@@ -30,9 +30,6 @@
 	<data name="Held" xml:space="preserve">
 		<value>Set manually</value>
 	</data>
-	<data name="Released" xml:space="preserve">
-		<value>Back to automatic</value>
-	</data>
 	<data name="NotFollowingTitle" xml:space="preserve">
 		<value>Devices that do not respond as asked</value>
 	</data>
@@ -44,11 +41,5 @@
 	</data>
 	<data name="NotFollowingSaid" xml:space="preserve">
 		<value>{0} has not changed since {1}. Home Assistant says: {2}</value>
-	</data>
-	<data name="OnButNoPower" xml:space="preserve">
-		<value>{0} is switched on but draws no power</value>
-	</data>
-	<data name="OffButPower" xml:space="preserve">
-		<value>{0} is switched off but still draws power</value>
 	</data>
 </root>

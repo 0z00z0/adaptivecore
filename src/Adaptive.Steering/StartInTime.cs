@@ -1,7 +1,7 @@
 namespace Adaptive.Steering;
 
 /// <summary>When to start what has a deadline.</summary>
-/// <param name="BegunFor">The app keeps it and passes it back.</param>
+/// <param name="BegunFor">Given back through <see cref="Wish{T}.BegunFor"/>.</param>
 /// <param name="LateBy">How long after the deadline it finishes.</param>
 public sealed record StartInTime(DateTimeOffset StartAt, DateTimeOffset? BegunFor, TimeSpan LateBy)
 {
@@ -34,14 +34,4 @@ public sealed record StartInTime(DateTimeOffset StartAt, DateTimeOffset? BegunFo
 			? new(now, deadline, needed > left ? needed - left : TimeSpan.Zero)
 			: new(deadline - needed, null, TimeSpan.Zero);
 	}
-
-	/// <summary>The next deadline ahead, or <c>null</c>.</summary>
-	public static DateTimeOffset? Earliest(
-		DateTimeOffset now,
-		TimeZoneInfo zone,
-		IEnumerable<DateTimeOffset?> moments,
-		IEnumerable<TimeOnly?> wallTimes) =>
-		moments.Where(moment => moment > now)
-			.Concat(wallTimes.Select(time => time is { } daily ? WallClock.Next(now, daily, zone) : (DateTimeOffset?)null))
-			.Min();
 }

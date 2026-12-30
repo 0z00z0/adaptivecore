@@ -51,12 +51,6 @@ public sealed record LearntNumber
 			SystemValue = startingValue
 		};
 
-	/// <summary>One step of an even average, for a number whose single measurements vary: smooth first, then observe.</summary>
-	/// <param name="known">The average so far; <c>null</c> before the first measurement.</param>
-	/// <param name="share">How much of the difference to the measurement is taken.</param>
-	public static double Smoothed(double? known, double measurement, double share) =>
-		known is { } average ? average + share * (measurement - average) : measurement;
-
 	/// <summary>Takes a measurement. Measuring goes on beneath a value set manually.</summary>
 	public LearntNumber Observe(double measurement, DateTimeOffset at, int agreements = DefaultAgreements)
 	{

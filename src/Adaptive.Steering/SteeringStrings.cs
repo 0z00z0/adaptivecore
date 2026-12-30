@@ -18,8 +18,6 @@ internal sealed class SteeringWords(IStringLocalizer<SteeringStrings> words)
 
 	public SteeringReason Held => new("held", () => words["Held"]);
 
-	public SteeringReason Released => new("released", () => words["Released"]);
-
 	public string NotFollowingTitle => words["NotFollowingTitle"];
 
 	public string NotFollowingHeading => words["NotFollowingHeading"];
@@ -27,8 +25,4 @@ internal sealed class SteeringWords(IStringLocalizer<SteeringStrings> words)
 	public string NotFollowing(string device, string since) => words["NotFollowing", device, since];
 
 	public string NotFollowingSaid(string device, string since, string said) => words["NotFollowingSaid", device, since, said];
-
-	public string OnButNoPower(string device) => words["OnButNoPower", device];
-
-	public string OffButPower(string device) => words["OffButPower", device];
 }

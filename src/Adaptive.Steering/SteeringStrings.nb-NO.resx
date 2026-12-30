@@ -30,9 +30,6 @@
 	<data name="Held" xml:space="preserve">
 		<value>Satt manuelt</value>
 	</data>
-	<data name="Released" xml:space="preserve">
-		<value>Tilbake til automatisk</value>
-	</data>
 	<data name="NotFollowingTitle" xml:space="preserve">
 		<value>Enheter som ikke gjør som de blir bedt om</value>
 	</data>
@@ -44,11 +41,5 @@
 	</data>
 	<data name="NotFollowingSaid" xml:space="preserve">
 		<value>{0} har ikke endret seg siden {1}. Home Assistant sier: {2}</value>
-	</data>
-	<data name="OnButNoPower" xml:space="preserve">
-		<value>{0} er slått på, men bruker ikke strøm</value>
-	</data>
-	<data name="OffButPower" xml:space="preserve">
-		<value>{0} er slått av, men bruker fortsatt strøm</value>
 	</data>
 </root>
