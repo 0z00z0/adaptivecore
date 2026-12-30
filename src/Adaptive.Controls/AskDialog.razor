@@ -1,0 +1,89 @@
+@namespace Adaptive.Controls
+@inject IJSRuntime Js
+@inject IStringLocalizer<ControlsStrings> Words
+@inject ILogger<AskDialog> Logger
+@* adaptive-panel.js presses the button with data-cancel on Escape and on a press outside. *@
+
+<dialog class="ask-dialog" aria-labelledby="@(_id)-title" aria-describedby="@(_id)-body" hidden="@(!Open)"
+		@ref="_dialog" @onclose="ClosedByBrowser" @onclick:stopPropagation="true">
+	@if (Open)
+	{
+		<h2 class="ask-dialog-title" id="@(_id)-title">@Title</h2>
+		<div class="ask-dialog-body" id="@(_id)-body">@ChildContent</div>
+		<div class="action-row">
+			<ActionButton Text="@Yes" Kind="primary" OnPress="Confirm" IsLocked="@_sending.IsRunning" />
+			<ActionButton Text="@Words["Cancel"]" OnPress="Cancel" IsLocked="@_sending.IsRunning" data-cancel autofocus />
+		</div>
+		<SendNote Sending="_sending" />
+	}
+</dialog>
+
+@code {
+	[Parameter, EditorRequired]
+	public bool Open { get; set; }
+
+	[Parameter, EditorRequired]
+	public EventCallback<bool> OpenChanged { get; set; }
+
+	[Parameter, EditorRequired]
+	public string Title { get; set; } = "";
+
+	/// <summary>What changes, and what is lost. Drawn only while the dialog is open.</summary>
+	[Parameter, EditorRequired]
+	public RenderFragment? ChildContent { get; set; }
+
+	[Parameter, EditorRequired]
+	public string Yes { get; set; } = "";
+
+	/// <summary>Gives <c>null</c> when taken, or the text of the refusal, which is shown in the dialog.</summary>
+	[Parameter, EditorRequired]
+	public Func<Task<string?>> Send { get; set; } = default!;
+
+	private readonly string _id = $"ask-{Guid.NewGuid():N}";
+	private Sending _sending = default!;
+	private ElementReference _dialog;
+	private bool _isShown;
+
+	protected override void OnParametersSet()
+	{
+		// An error from the time before says nothing about this time.
+		if (!_isShown && _sending is not { IsRunning: true })
+			_sending = new Sending(Words, Logger);
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (Open == _isShown)
+			return;
+
+		_isShown = Open;
+
+		try
+		{
+			await Js.InvokeVoidAsync(Open ? "adaptivePanel.showDialog" : "adaptivePanel.closeDialog", _dialog);
+		}
+		catch (Exception e) when (JsFault.IsSurvivable(e))
+		{
+			Logger.LogWarning(e, "The dialog could not be {Change}.", Open ? "shown" : "closed");
+		}
+	}
+
+	private Task Cancel() => OpenChanged.InvokeAsync(false);
+
+	private async Task Confirm()
+	{
+		if (await _sending.Run(Send))
+			await OpenChanged.InvokeAsync(false);
+	}
+
+	// A phone's back gesture can close it past the script.
+	private Task ClosedByBrowser()
+	{
+		if (!_isShown)
+			return Task.CompletedTask;
+
+		_isShown = false;
+
+		return OpenChanged.InvokeAsync(false);
+	}
+}

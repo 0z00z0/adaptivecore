@@ -1,0 +1,80 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+@* One and the same button all the way, so the focus stays on it. *@
+
+<span class="run">
+	<ActionButton Text="@Shown"
+				  Concerns="@(IsRunning && Stop is not null ? Text : null)"
+				  Send="Press"
+				  Why="@(IsRunning ? null : Why)"
+				  IsLocked="@(IsRunning && (Stop is null || _stopping))"
+				  Class="run-button" />
+	@if (IsRunning && Left is { } left)
+	{
+		<span class="run-left">@Words["TimeLeft", Written(left)]</span>
+	}
+</span>
+
+@code {
+	/// <summary>What starts the run, and what the run is called while it lasts.</summary>
+	[Parameter, EditorRequired]
+	public string Text { get; set; } = "";
+
+	[Parameter, EditorRequired]
+	public bool IsRunning { get; set; }
+
+	[Parameter, EditorRequired]
+	public Func<Task<string?>> Start { get; set; } = default!;
+
+	/// <summary>Null where the run ends by itself only.</summary>
+	[Parameter]
+	public Func<Task<string?>>? Stop { get; set; }
+
+	[Parameter]
+	public TimeSpan? Left { get; set; }
+
+	/// <summary>Why it cannot be started. A run under way can be stopped all the same.</summary>
+	[Parameter]
+	public string? Why { get; set; }
+
+	private bool _stopping;
+
+	private string Shown => !IsRunning || Stop is null ? Text : _stopping ? Words["Stopping"] : Words["Stop"];
+
+	protected override void OnParametersSet() => _stopping &= IsRunning;
+
+	private async Task<string?> Press()
+	{
+		if (!IsRunning)
+			return await Start();
+
+		if (Stop is not { } stop)
+			return null;
+
+		_stopping = true;
+		StateHasChanged();
+
+		bool taken = false;
+
+		try
+		{
+			string? refusal = await stop();
+			taken = refusal is null;
+
+			return refusal;
+		}
+		finally
+		{
+			_stopping = taken && IsRunning;
+			StateHasChanged();
+		}
+	}
+
+	// Rounded up, so that a countdown never says nought while something is left.
+	private static string Written(TimeSpan left)
+	{
+		double seconds = Math.Ceiling(Math.Max(0, left.TotalSeconds));
+
+		return seconds < 60 ? $"{seconds:0} s" : $"{Math.Ceiling(seconds / 60):0} min";
+	}
+}

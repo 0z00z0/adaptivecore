@@ -1,0 +1,42 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+@inject ILogger<AskedQuestion> Logger
+
+<div class="notice warn asked" role="group" aria-labelledby="@_id">
+	<span class="info-line">
+		<strong id="@_id">@Text</strong>
+		@if (Help is not null)
+		{
+			<Info Label="@Text" Severity="InfoSeverity.Warn">@Help</Info>
+		}
+	</span>
+	<span class="action-row">
+		@foreach (Choice answer in Answers)
+		{
+			<ActionButton @key="answer.Id" Text="@answer.Text" Why="@answer.Why" OnPress="() => Answer(answer.Id)" IsLocked="@_sending.IsRunning" />
+		}
+	</span>
+	<SendNote Sending="_sending" />
+</div>
+
+@code {
+	[Parameter, EditorRequired]
+	public string Text { get; set; } = "";
+
+	[Parameter]
+	public RenderFragment? Help { get; set; }
+
+	[Parameter, EditorRequired]
+	public IReadOnlyList<Choice> Answers { get; set; } = [];
+
+	/// <summary>Takes the answer's id. Gives <c>null</c> when taken, or the text of the refusal.</summary>
+	[Parameter, EditorRequired]
+	public Func<string, Task<string?>> Send { get; set; } = default!;
+
+	private readonly string _id = $"asked-{Guid.NewGuid():N}";
+	private Sending _sending = default!;
+
+	protected override void OnInitialized() => _sending = new Sending(Words, Logger);
+
+	private Task Answer(string id) => _sending.Run(() => Send(id));
+}
