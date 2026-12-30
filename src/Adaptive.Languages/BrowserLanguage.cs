@@ -30,14 +30,7 @@ public sealed class BrowserLanguage(IReadOnlyList<CultureInfo> languages) : Requ
 		return asked
 			.Where(one => one.Quality is not 0)
 			.OrderByDescending(one => one.Quality ?? 1)
-			.Select(one => languages.FirstOrDefault(held => Language(held.Name) == Language(one.Value.ToString())))
+			.Select(one => LanguageMatch.Closest(one.Value.ToString(), languages))
 			.FirstOrDefault(found => found is not null);
 	}
-
-	// Both written forms of Norwegian, and the code for either, are answered in the one the apps are written in.
-	private static string Language(string name) => name.Split('-')[0].ToLowerInvariant() switch
-	{
-		"no" or "nn" => "nb",
-		string language => language
-	};
 }
