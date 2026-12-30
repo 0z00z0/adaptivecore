@@ -1,0 +1,103 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+@inject ILogger<ActionButton> Logger
+
+<span class="action">
+	<button type="button"
+			class="@CssClass"
+			aria-label="@SpokenName"
+			title="@(Icon is null ? null : Text)"
+			aria-disabled="@(IsLocked || Why is { Length: > 0 } || _sending.IsRunning ? "true" : null)"
+			aria-describedby="@(Why is { Length: > 0 } ? _id : null)"
+			@attributes="Attributes"
+			@ref="_button"
+			@onclick="Press">
+		@if (Icon is { } icon)
+		{
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">@icon</svg>
+		}
+		else
+		{
+			@Text
+		}
+	</button>
+	@if (Send is not null || Why is { Length: > 0 })
+	{
+		<SendNote Sending="_sending" Why="@Why" Id="@_id" />
+	}
+</span>
+
+@code {
+	[Parameter, EditorRequired]
+	public string Text { get; set; } = "";
+
+	/// <summary>Out of the app: gives <c>null</c> when taken, or the text of the refusal.</summary>
+	[Parameter]
+	public Func<Task<string?>>? Send { get; set; }
+
+	/// <summary>Into the page's draft. Not used where <see cref="Send"/> is set.</summary>
+	[Parameter]
+	public EventCallback OnPress { get; set; }
+
+	/// <summary>"primary" or "danger", or null for a plain button.</summary>
+	[Parameter]
+	public string? Kind { get; set; }
+
+	/// <summary>The inside of a 24 by 24 SVG drawing, drawn in place of the text.</summary>
+	[Parameter]
+	public MarkupString? Icon { get; set; }
+
+	/// <summary>What the button is about, such as a room's name. Announced after the text, and not drawn.</summary>
+	[Parameter]
+	public string? Concerns { get; set; }
+
+	[Parameter]
+	public string? Why { get; set; }
+
+	/// <summary>Locked where the reason is plain from what stands around it.</summary>
+	[Parameter]
+	public bool IsLocked { get; set; }
+
+	[Parameter]
+	public string? Class { get; set; }
+
+	[Parameter(CaptureUnmatchedValues = true)]
+	public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+	private readonly string _id = $"action-{Guid.NewGuid():N}";
+	private Sending _sending = default!;
+	private ElementReference _button;
+
+	private string CssClass => $"btn{(Icon is null ? "" : " btn-icon")} {Kind} {Class}".TrimEnd();
+
+	private string? SpokenName => (Icon, Concerns) switch
+	{
+		(_, { Length: > 0 } concerns) => $"{Text}, {concerns}",
+		(not null, _) => Text,
+		_ => null
+	};
+
+	/// <summary>Moves the focus here, once the button has been drawn.</summary>
+	public async Task FocusAsync()
+	{
+		try
+		{
+			await _button.FocusAsync();
+		}
+		catch (Exception e) when (JsFault.IsSurvivable(e))
+		{
+			Logger.LogDebug(e, "The focus could not be moved.");
+		}
+	}
+
+	protected override void OnInitialized() => _sending = new Sending(Words, Logger);
+
+	// Locked is said and not disabled, which would lose the focus and hide the reason from the keyboard.
+	private Task Press()
+	{
+		if (IsLocked || Why is { Length: > 0 })
+			return Task.CompletedTask;
+
+		return Send is { } send ? _sending.Run(send) : OnPress.InvokeAsync();
+	}
+}

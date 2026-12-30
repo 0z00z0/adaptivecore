@@ -1,0 +1,55 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+
+@if (CanUp || CanDown)
+{
+	<span class="move">
+		<ActionButton Text="@Words["MoveUp", Name]" Icon="_up" IsLocked="@(!CanUp)" OnPress="() => Move(-1)" @ref="_upButton" />
+		<ActionButton Text="@Words["MoveDown", Name]" Icon="_down" IsLocked="@(!CanDown)" OnPress="() => Move(1)" @ref="_downButton" />
+	</span>
+}
+
+@code {
+	/// <summary>What is moved.</summary>
+	[Parameter, EditorRequired]
+	public string Name { get; set; } = "";
+
+	[Parameter, EditorRequired]
+	public bool CanUp { get; set; }
+
+	[Parameter, EditorRequired]
+	public bool CanDown { get; set; }
+
+	/// <summary>-1 for up and 1 for down.</summary>
+	[Parameter, EditorRequired]
+	public EventCallback<int> OnMove { get; set; }
+
+	private static readonly MarkupString _up = new("<path d=\"M6 15 L12 9 L18 15\" />");
+	private static readonly MarkupString _down = new("<path d=\"M6 9 L12 15 L18 9\" />");
+
+	private ActionButton? _upButton;
+	private ActionButton? _downButton;
+	private int _moved;
+
+	// The browser drops the focus from a row that changes place, so it is given back once the row stands there.
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_moved == 0)
+			return;
+
+		// The other one where the row now stands at that end.
+		bool up = _moved < 0 ? CanUp : !CanDown;
+		ActionButton? button = up ? _upButton : _downButton;
+
+		_moved = 0;
+
+		if (button is not null)
+			await button.FocusAsync();
+	}
+
+	private async Task Move(int step)
+	{
+		await OnMove.InvokeAsync(step);
+		_moved = step;
+	}
+}

@@ -1,0 +1,123 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+@inject ILogger<AskFirst> Logger
+@* The first button stays while the question stands, out of sight: adaptive-panel.js presses it on Escape and on a
+   press outside, and gives it the focus on Escape. While the yes is being sent there is no closing. *@
+
+<span class="ask-first" data-panel="@(_sending.IsRunning ? null : "")" @onclick:stopPropagation="true">
+	<ActionButton Text="@Text" Concerns="@Concerns" Kind="@Kind" Why="@Why" OnPress="Toggle" @ref="_first"
+				  Class="@(_asking ? "sr-only" : null)"
+				  aria-expanded="@(_asking ? "true" : "false")"
+				  tabindex="@(_asking ? "-1" : null)" />
+
+	@if (_asking)
+	{
+		<div class="ask-first-question notice warn" role="group" aria-labelledby="@_id"
+			  @onfocusin="() => _hasFocus = true" @onfocusout="() => _hasFocus = false">
+			<strong id="@_id">@Question</strong>
+			@if (ChildContent is not null)
+			{
+				<div>@ChildContent</div>
+			}
+			<span class="action-row">
+				<ActionButton Text="@Yes" Kind="@Kind" OnPress="Confirm" IsLocked="@_sending.IsRunning" />
+				<ActionButton Text="@(No ?? Words["Keep"])" OnPress="Keep" IsLocked="@_sending.IsRunning" @ref="_no" />
+			</span>
+			<SendNote Sending="_sending" />
+		</div>
+	}
+</span>
+
+@code {
+	/// <summary>The button that asks.</summary>
+	[Parameter, EditorRequired]
+	public string Text { get; set; } = "";
+
+	[Parameter, EditorRequired]
+	public string Question { get; set; } = "";
+
+	/// <summary>What follows from a yes, under the question.</summary>
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	[Parameter, EditorRequired]
+	public string Yes { get; set; } = "";
+
+	[Parameter]
+	public string? No { get; set; }
+
+	/// <summary>Out of the app: gives <c>null</c> when taken, or the text of the refusal, which stands by the question.</summary>
+	[Parameter]
+	public Func<Task<string?>>? Send { get; set; }
+
+	/// <summary>Into the page's draft. Not used where <see cref="Send"/> is set.</summary>
+	[Parameter]
+	public EventCallback OnYes { get; set; }
+
+	/// <summary>As on <see cref="ActionButton"/>, for the first button and the yes.</summary>
+	[Parameter]
+	public string? Kind { get; set; }
+
+	/// <summary>As on <see cref="ActionButton"/>, for the first button.</summary>
+	[Parameter]
+	public string? Concerns { get; set; }
+
+	[Parameter]
+	public string? Why { get; set; }
+
+	private readonly string _id = $"ask-{Guid.NewGuid():N}";
+	private Sending _sending = default!;
+	private ActionButton _first = default!;
+	private ActionButton? _no;
+	private bool _asking;
+	private bool _moveToNo;
+	private bool _hasFocus;
+
+	protected override void OnInitialized() => _sending = new Sending(Words, Logger);
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (!_moveToNo || _no is null)
+			return;
+
+		_moveToNo = false;
+		await _no.FocusAsync();
+	}
+
+	private void Toggle()
+	{
+		if (_sending.IsRunning)
+			return;
+
+		_asking = !_asking;
+		_moveToNo = _asking;
+
+		// An error from the time before says nothing about this time.
+		_sending = new Sending(Words, Logger);
+	}
+
+	private Task Keep()
+	{
+		_asking = false;
+
+		return _first.FocusAsync();
+	}
+
+	private async Task Confirm()
+	{
+		if (Send is { } send)
+		{
+			if (!await _sending.Run(send))
+				return;
+		}
+		else
+			await OnYes.InvokeAsync();
+
+		// Whoever went on to something else while it was sent is left there.
+		if (_hasFocus)
+			await _first.FocusAsync();
+
+		_asking = false;
+		_hasFocus = false;
+	}
+}

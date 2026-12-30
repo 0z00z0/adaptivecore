@@ -1,0 +1,41 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+
+<a href="@Address"
+   target="@(IsExternal ? "_blank" : null)"
+   rel="@(IsExternal ? "noopener" : null)"
+   aria-label="@SpokenName"
+   title="@Label"
+   @attributes="Attributes">@ChildContent@if (IsExternal && Label is null)
+	{<span class="sr-only">, @Words["NewTab"]</span>}</a>
+
+@code {
+	/// <summary>An address inside the app is relative, such as <c>settings</c>.</summary>
+	[Parameter, EditorRequired]
+	public string Href { get; set; } = "";
+
+	[Parameter]
+	public RenderFragment? ChildContent { get; set; }
+
+	/// <summary>The announced name and the tooltip, for a link that draws no text.</summary>
+	[Parameter]
+	public string? Label { get; set; }
+
+	/// <summary>Whether it leads out of the app: a new tab, and announced as one.</summary>
+	[Parameter]
+	public bool IsExternal { get; set; }
+
+	[Parameter(CaptureUnmatchedValues = true)]
+	public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+	// A rooted address leaves the app for Home Assistant's own root, whatever the page's base says.
+	private string Address => IsExternal ? Href : Href.TrimStart('/');
+
+	private string? SpokenName => Label is { Length: > 0 } && IsExternal ? $"{Label}, {Words["NewTab"]}" : Label;
+
+	protected override void OnParametersSet()
+	{
+		if (ChildContent is null && Label is not { Length: > 0 })
+			throw new InvalidOperationException($"The link to '{Href}' has neither text nor a {nameof(Label)}.");
+	}
+}

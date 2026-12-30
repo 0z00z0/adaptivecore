@@ -1,0 +1,40 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+
+@if (Cause is { Length: > 0 } cause && !Closed.IsClosed(cause))
+{
+	<div class="notice closable @Kind">
+		<div class="closable-body">@ChildContent</div>
+		<ActionButton Text="@Words["GotIt"]" OnPress="() => Closed.Close(cause)" />
+	</div>
+}
+
+@code {
+	/// <summary>Names this one occurrence, or null while it does not stand.</summary>
+	[Parameter, EditorRequired]
+	public string? Cause { get; set; }
+
+	/// <summary>"warn", "bad" or "ok", or null for a plain one.</summary>
+	[Parameter]
+	public string? Kind { get; set; }
+
+	[Parameter, EditorRequired]
+	public RenderFragment? ChildContent { get; set; }
+
+	[CascadingParameter]
+	private ClosedNotices? OfTheVisit { get; set; }
+
+	// Without the library's layout a message is closed for as long as the page is open.
+	private readonly ClosedNotices _ofThePage = new();
+	private string? _last;
+
+	private ClosedNotices Closed => OfTheVisit ?? _ofThePage;
+
+	protected override void OnParametersSet()
+	{
+		if (_last is { Length: > 0 } gone && gone != Cause)
+			Closed.Forget(gone);
+
+		_last = Cause;
+	}
+}

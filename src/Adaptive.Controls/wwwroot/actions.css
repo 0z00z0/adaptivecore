@@ -1,1 +1,41 @@
 /* Buttons, questions, messages and links, served at _content/Adaptive.Controls/actions.css after adaptive.css. */
+
+/* A button with what it says beneath itself. */
+.action { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
+.action > .send-note:not(:empty) { margin-top: 4px; }
+.action .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.action .btn[aria-disabled="true"]:hover { border-color: var(--line); }
+.action .btn.primary[aria-disabled="true"]:hover { border-color: var(--accent); }
+.btn-icon { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+.btn-icon svg { width: 18px; height: 18px; }
+
+.action-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+
+.run { display: inline-flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 10px; }
+.run-left { padding: 6px 0; font-size: var(--t-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* The first button is out of sight while the question stands, and is placed against this box. */
+.ask-first { position: relative; display: inline-flex; max-width: 100%; }
+.ask-first-question { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+
+.ask-dialog { width: min(520px, calc(100vw - 24px)); max-height: min(80vh, calc(100vh - 24px)); padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r-big); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
+/* The text scrolls and the buttons stay in view. */
+.ask-dialog[open] { display: flex; flex-direction: column; gap: 14px; }
+.ask-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+.ask-dialog-title { flex: none; margin: 0; font-family: var(--font-head); font-size: var(--t-lg); font-weight: var(--w-bold); line-height: 1.2; }
+.ask-dialog-body { min-height: 0; overflow-y: auto; overflow-wrap: break-word; }
+.ask-dialog-body > :first-child { margin-top: 0; }
+.ask-dialog-body > :last-child { margin-bottom: 0; }
+.ask-dialog .action-row, .ask-dialog .send-note { flex: none; }
+
+.closable { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 14px; }
+.closable-body { flex: 1 1 240px; min-width: 0; align-self: center; overflow-wrap: break-word; }
+
+.asked { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+
+.move { display: inline-flex; gap: 4px; }
+
+@media (max-width: 720px) {
+	.action .btn:not(.sr-only) { min-width: 44px; min-height: 44px; }
+	.run-left { padding: 11px 0; }
+}
