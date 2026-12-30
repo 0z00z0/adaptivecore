@@ -99,7 +99,7 @@ public static class EntityStateExtensions
 	/// <summary>Reads an attribute holding an ISO-8601 timestamp, or <c>null</c> when absent or unparseable.</summary>
 	/// <remarks>
 	///     Invariant culture, AssumeUniversal and AdjustToUniversal, matching how Home Assistant publishes sun.sun's
-	///     next_rising and next_setting. The result is UTC; call ToLocalTime for wall-clock terms.
+	///     next_rising and next_setting. The result is UTC: convert it to the household's zone before showing it.
 	/// </remarks>
 	public static DateTimeOffset? AttrDateTimeOffset(this EntityState? state, string attribute) =>
 		state.AttrString(attribute) is { } text

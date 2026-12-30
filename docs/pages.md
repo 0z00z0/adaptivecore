@@ -69,7 +69,14 @@ A text left unset is the library's own, in the reader's language. Wording for a 
 
 ## What the pickers offer
 
-`EntityOffers`, scoped, from `AddAdaptiveOffers()`: `InDomains(domains)`, `WithDeviceClass(domain, classes)`, `DeviceClassesIn(domain)`, `Labels()`, `NameOf(id)`, `Knows(id)`, `Lookup`. An `EntityOption` is `(EntityId, FriendlyName, AreaName, AreaId)`. An unread house gives empty lists. It does not discover what belongs to a room, and it does not redraw a page: ask again when `CoreConnection.SomethingChanged` or `HomeAssistantLink.Changed` says so. The page host registers no offers: give the pickers made-up lists there.
+`EntityOffers`, scoped, from `AddAdaptiveOffers()`:
+
+- Entities, as `EntityOption(EntityId, FriendlyName, AreaName, AreaId)`: `InDomains(domains)`, `WithDeviceClass(domain, classes)`, `DatesAndTimes()` (date and time helpers, and sensors with device class `timestamp` or `date`). Hidden ones are included.
+- `Rooms()`, as `RoomOption(Id, Name, FloorId, FloorName)`: by floor level, then name; rooms on no floor last.
+- `ChoicesOf(id)`: the choices of a `select` or `input_select`, empty for any other entity. `StateOf(id)`: what an entity stands on, `null` when unknown or unavailable.
+- `DeviceClassesIn(domain)`, `Labels()`, `NameOf(id)`, `Knows(id)`, `Lookup`.
+
+An unread house gives empty lists. Nothing is kept between two questions, so a room renamed in Home Assistant is right the next time the page asks. It does not redraw a page: ask again when `CoreConnection.SomethingChanged` or `HomeAssistantLink.Changed` says so. The page host registers no offers: give the pickers made-up lists there.
 
 ## Who changed something
 
