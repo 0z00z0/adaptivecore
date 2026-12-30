@@ -1,0 +1,352 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+@* A button that opens a panel, and not a text box with a list under it: a phone's keyboard would cover the list.
+   adaptive-panel.js presses the button on Escape and on a press outside, and moves the focus with the arrow keys. *@
+
+<div class="pick" data-panel @onclick:stopPropagation="true">
+	<button type="button"
+			id="@Id"
+			class="pick-open"
+			aria-haspopup="dialog"
+			aria-expanded="@(_open ? "true" : "false")"
+			aria-label="@(Label is null ? null : $"{Label}: {Text}")"
+			aria-describedby="@Described"
+			aria-disabled="@(IsLocked ? "true" : null)"
+			title="@Hint"
+			@ref="_button"
+			@onclick="Toggle">
+		<span class="pick-open-text" id="@_textId">@Text</span>
+	</button>
+
+	@if (_open)
+	{
+		<div class="pick-panel" role="dialog" aria-label="@(Label ?? Text)">
+			<div class="pick-tools">
+				<input type="search"
+					   class="pick-search"
+					   placeholder="@(CanType ? Words["SearchOrTypeId"].Value : null)"
+					   aria-label="@(CanType ? Words["SearchOrTypeId"] : Label ?? Text)"
+					   autocomplete="off"
+					   @ref="_search"
+					   @bind="_query"
+					   @bind:event="oninput"
+					   @bind:after="Searched"
+					   @onkeydown="OnSearchKeyDown" />
+				@if (_rest.Count > 0)
+				{
+					<button type="button"
+							class="pick-all @(_showAll ? "cur" : null)"
+							aria-pressed="@(_showAll ? "true" : "false")"
+							@onclick="ToggleAll">@Words["ShowAll"]</button>
+				}
+				<button type="button" class="pick-close" aria-label="@Words["Close"]" @onclick="Close">&times;</button>
+			</div>
+
+			@* Tab passes the rows by: the arrow keys reach them, and a hundred stops would stand before the next control. *@
+			<div class="pick-list" data-arrows="list">
+				@if (HasNone)
+				{
+					<button type="button"
+							class="pick-row @(Value is null ? "cur" : null)"
+							aria-current="@(Value is null ? "true" : null)"
+							aria-disabled="@(IsLocked ? "true" : null)"
+							tabindex="-1"
+							@onclick="() => Pick(null)">@NoneLabel</button>
+				}
+
+				@foreach (PickGroup group in _shown)
+				{
+					<div role="group" aria-label="@group.Title" @key="@(group.Id ?? string.Empty)">
+						@if (group.Title is not null)
+						{
+							<div class="pick-group" aria-hidden="true">@group.Title</div>
+						}
+						@foreach (PickOption option in group.Options)
+						{
+							<button type="button"
+									class="pick-row @(IsCurrent(option) ? "cur" : null)"
+									aria-current="@(IsCurrent(option) ? "true" : null)"
+									aria-disabled="@(IsLocked ? "true" : null)"
+									tabindex="-1"
+									@key="@option.Id"
+									@ref="_rows[option.Id]"
+									@onclick="() => Pick(option.Id)">
+								<span class="pick-name">@option.Name</span>
+								@if (CanType && !string.Equals(option.Name, option.Id, StringComparison.Ordinal))
+								{
+									<code class="pick-id">@option.Id</code>
+								}
+								@if (option.Note is { Length: > 0 })
+								{
+									<span class="pick-note">@option.Note</span>
+								}
+							</button>
+						}
+					</div>
+				}
+
+				@if (_matches > _limit)
+				{
+					<button type="button" class="pick-row pick-more" tabindex="-1" @onclick="ShowNext">@Words["ShowNext", Math.Min(Batch, _matches - _limit)]</button>
+				}
+				else if (_hidden > 0)
+				{
+					<button type="button" class="pick-row pick-more" tabindex="-1" @onclick="ToggleAll">@Words["ShowMore", _hidden]</button>
+				}
+
+				@if (_typed is { } typed)
+				{
+					<button type="button" class="pick-row pick-typed" tabindex="-1" @onclick="() => Pick(typed)">@(StaysOpen ? Words["Add"] : Words["UseTyped"]) <code>@typed</code></button>
+				}
+				else if (_matches == 0 && _hidden == 0 && !HasNone)
+				{
+					<span class="picker-note">@Words["NoMatch"]</span>
+				}
+			</div>
+		</div>
+	}
+</div>
+
+@code {
+	/// <summary>The id of the button, for a label's for attribute.</summary>
+	[Parameter]
+	public string? Id { get; set; }
+
+	/// <summary>What is chosen here, for a screen reader, where no label element points at <see cref="Id"/>.</summary>
+	[Parameter]
+	public string? Label { get; set; }
+
+	/// <summary>What the closed button says: what is chosen, or the invitation to choose.</summary>
+	[Parameter, EditorRequired]
+	public string Text { get; set; } = "";
+
+	/// <summary>The button's hover text.</summary>
+	[Parameter]
+	public string? Hint { get; set; }
+
+	/// <summary>The chosen id, marked in the list.</summary>
+	[Parameter]
+	public string? Value { get; set; }
+
+	/// <summary>Raised with the id chosen or typed, or <c>null</c> for <see cref="NoneLabel"/>.</summary>
+	[Parameter]
+	public EventCallback<string?> Picked { get; set; }
+
+	/// <summary>What belongs in this field, listed from the start.</summary>
+	[Parameter]
+	public IReadOnlyList<PickOption> Options { get; set; } = [];
+
+	/// <summary>Everything else the field accepts, behind a press. What <see cref="Options"/> holds is not repeated.</summary>
+	[Parameter]
+	public IReadOnlyList<PickOption> Others { get; set; } = [];
+
+	/// <summary>The group listed first, such as the room being set up.</summary>
+	[Parameter]
+	public string? CurrentGroupId { get; set; }
+
+	/// <summary>The row that clears the field, or <c>null</c> where there is nothing to clear.</summary>
+	[Parameter]
+	public string? NoneLabel { get; set; }
+
+	/// <summary>Whether an id no list has may be typed. The ids are shown only then.</summary>
+	[Parameter]
+	public bool CanType { get; set; } = true;
+
+	/// <summary>Whether any single word may be typed as an id, where the list is not of entities.</summary>
+	[Parameter]
+	public bool AnyText { get; set; }
+
+	/// <summary>Whether the list stays open for the next choice.</summary>
+	[Parameter]
+	public bool StaysOpen { get; set; }
+
+	/// <summary>Whether presses are ignored. The button keeps the focus, which a disabled one would lose.</summary>
+	[Parameter]
+	public bool IsLocked { get; set; }
+
+	/// <summary>The ids of the lines about this field, for the button's <c>aria-describedby</c>.</summary>
+	[Parameter]
+	public string? DescribedBy { get; set; }
+
+	// So many rows open and search without a wait.
+	private const int Batch = 100;
+
+	private readonly string _textId = $"pick-{Guid.NewGuid():N}";
+	private readonly Dictionary<string, ElementReference> _rows = new(StringComparer.Ordinal);
+
+	private bool _open;
+	private bool _showAll;
+	private string? _query;
+	private int _limit = Batch;
+
+	private IReadOnlyList<PickOption> _rest = [];
+	private IReadOnlyList<PickGroup> _found = [];
+	private IReadOnlyList<PickGroup> _shown = [];
+	private int _matches;
+	private int _hidden;
+	private string? _typed;
+
+	private ElementReference _button;
+	private ElementReference _search;
+
+	// What takes the keyboard after the next render. Focus can move only once the element is on the page.
+	private Func<ElementReference>? _focusNext;
+
+	private bool HasNone => NoneLabel is { Length: > 0 } && string.IsNullOrWhiteSpace(_query);
+
+	// A label element's words take the place of the button's own, so what is chosen is said as its description.
+	private string? Described => Label is null ? $"{_textId} {DescribedBy}".TrimEnd() : DescribedBy;
+
+	protected override void OnParametersSet()
+	{
+		if (_open)
+			Look();
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (_focusNext is not { } next)
+			return;
+
+		_focusNext = null;
+
+		await Focus(next());
+	}
+
+	/// <summary>Closes the list, where it is open, and gives the button the focus.</summary>
+	public void CloseList()
+	{
+		if (!_open)
+			return;
+
+		Close();
+		StateHasChanged();
+	}
+
+	/// <summary>Gives the button the focus.</summary>
+	public Task FocusAsync() => Focus(_button);
+
+	private static async Task Focus(ElementReference element)
+	{
+		try
+		{
+			await element.FocusAsync();
+		}
+		catch (Exception e) when (JsFault.IsSurvivable(e))
+		{
+			// The page has gone, or closed the panel again. The list works without the focus.
+		}
+	}
+
+	private bool IsCurrent(PickOption option) => string.Equals(option.Id, Value, StringComparison.Ordinal);
+
+	// Done once per change, and not per render: the lists may hold every entity in the house.
+	private void Look()
+	{
+		string noGroup = Words["NoGroup"];
+
+		_rest = PickList.Beyond(Others, Options);
+		_found = PickList.Groups(_showAll ? Options.Concat(_rest) : Options, noGroup, _query, CurrentGroupId);
+		_matches = _found.Sum(group => group.Options.Count);
+		_shown = PickList.First(_found, _limit);
+
+		// Nothing is held back unsaid while the list has something to show unasked.
+		_hidden = _showAll || (string.IsNullOrWhiteSpace(_query) && Options.Count > 0)
+			? 0
+			: PickList.Groups(_rest, noGroup, _query).Sum(group => group.Options.Count);
+
+		_typed = CanType ? PickList.TypedId(_query, Options.Concat(_rest), AnyText) : null;
+	}
+
+	private void Searched()
+	{
+		_limit = Batch;
+		Look();
+	}
+
+	private void ShowNext()
+	{
+		int before = _limit;
+
+		_limit += Batch;
+		_shown = PickList.First(_found, _limit);
+		FocusRow(Ids().ElementAtOrDefault(before));
+	}
+
+	private void ToggleAll()
+	{
+		bool fromTheList = !_showAll && _hidden > 0;
+		HashSet<string> before = [.. Ids()];
+
+		_showAll = !_showAll;
+		Look();
+
+		// The row that was pressed is gone.
+		if (fromTheList)
+			FocusRow(Ids().FirstOrDefault(id => !before.Contains(id)));
+	}
+
+	private IEnumerable<string> Ids() => _shown.SelectMany(group => group.Options).Select(option => option.Id);
+
+	private void FocusRow(string? id) =>
+		_focusNext = () => id is not null && _rows.TryGetValue(id, out ElementReference row) ? row : _search;
+
+	private void Toggle()
+	{
+		// Nothing takes the focus here: a press outside has put it where the person wants it.
+		if (_open || IsLocked)
+		{
+			_open = false;
+
+			return;
+		}
+
+		_open = true;
+		_showAll = false;
+		_query = null;
+		_limit = Batch;
+		_rows.Clear();
+		_focusNext = () => _search;
+		Look();
+	}
+
+	private void Close()
+	{
+		_open = false;
+		_focusNext = () => _button;
+	}
+
+	private Task Pick(string? id)
+	{
+		if (IsLocked)
+			return Task.CompletedTask;
+
+		if (StaysOpen)
+		{
+			// The one picked leaves the list, so the focus goes to the one that takes its place.
+			List<string> ids = [.. Ids()];
+			int at = id is null ? -1 : ids.IndexOf(id);
+
+			FocusRow(at < 0 ? null : ids.ElementAtOrDefault(at + 1) ?? ids.ElementAtOrDefault(at - 1));
+		}
+		else
+		{
+			Close();
+		}
+
+		return Picked.InvokeAsync(id);
+	}
+
+	// Enter takes the answer when there is only one.
+	private Task OnSearchKeyDown(KeyboardEventArgs args)
+	{
+		if (args.Key != "Enter" || string.IsNullOrWhiteSpace(_query))
+			return Task.CompletedTask;
+
+		string? only = _matches == 1 ? Ids().First()
+			: Ids().FirstOrDefault(id => string.Equals(id, _query.Trim(), StringComparison.Ordinal))
+			?? (_matches == 0 && _hidden == 0 && !StaysOpen ? _typed : null);
+
+		return only is null ? Task.CompletedTask : Pick(only);
+	}
+}

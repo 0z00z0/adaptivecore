@@ -6,7 +6,7 @@
 .picker {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: 0 0.5rem;
 	flex-wrap: wrap;
 }
 
@@ -18,9 +18,16 @@
 	max-width: 100%;
 }
 
+/* On a line of its own beneath the control, whatever the width. */
 .picker-note {
+	flex-basis: 100%;
+	margin-top: 0.25rem;
 	font-size: 0.78rem;
 	color: var(--ink-2);
+}
+
+.picker > .send-note:not(:empty) {
+	margin-top: 0.25rem;
 }
 
 .picker-note.bad {
@@ -36,12 +43,30 @@
 	min-width: 0;
 }
 
-/* The add control sits on its own full-width row under the chips, with room to breathe. This control
-   has been photographed overlapping its own chips; the row-gap matters once the select and the
-   "Type an id" button wrap onto two lines. */
-.picker-addrow {
+/* On its own full-width row under the chips. No gap between the lines: the status line is there also when empty. */
+.picker.picker-addrow {
 	width: 100%;
-	row-gap: 0.5rem;
+	margin-top: 0;
+	row-gap: 0;
+}
+
+.picker-addrow > .picker-text {
+	flex: 1 1 0;
+	min-width: 0;
+	max-width: 24rem;
+}
+
+.picker-addrow > .picker-add {
+	flex: 0 0 auto;
+}
+
+.chip-name, .chip-id {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.chip-gone {
+	color: var(--bad);
 }
 
 .list-empty {
@@ -50,7 +75,7 @@
 	font-style: italic;
 }
 
-/* ---- choosing an entity ---- */
+/* ---- choosing from a list ---- */
 
 .pick {
 	position: relative;
@@ -85,12 +110,17 @@
 	transform: translateY(-25%) rotate(45deg);
 }
 
+.pick-open[aria-disabled="true"], .pick-row[aria-disabled="true"], .chip-remove[aria-disabled="true"], .picker-add[aria-disabled="true"],
+.picker-text:read-only {
+	opacity: 0.55;
+	cursor: default;
+}
+
 .pick-open-text {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
 
-/* Above the scrim, so a press outside closes it and does nothing else. */
 .pick-panel {
 	position: absolute;
 	z-index: 70;
@@ -106,6 +136,7 @@
 	border-radius: var(--r);
 	box-shadow: var(--shadow-pop);
 	color: var(--ink);
+	font-weight: 400;
 	text-align: left;
 }
 
@@ -148,7 +179,7 @@
 	padding: 4px;
 }
 
-.pick-room {
+.pick-group {
 	position: sticky;
 	top: -4px;
 	padding: 0.45rem 0.6rem 0.2rem;
@@ -180,6 +211,12 @@
 	color: var(--ink);
 }
 
+/* Inside the row, or the edge of the list cuts it. */
+.pick-row[tabindex]:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
+
 .pick-row.cur {
 	color: var(--accent);
 	font-weight: 700;
@@ -204,9 +241,36 @@
 	font-weight: 400;
 }
 
+.pick-note {
+	flex-basis: 100%;
+	color: var(--ink-2);
+	font-size: 0.78rem;
+	font-weight: 400;
+}
+
 .pick-list > .picker-note {
 	display: block;
 	padding: 0.35rem 0.6rem;
+}
+
+/* Placed by the button, above it where there is too little room beneath. */
+@supports (position-area: block-end) {
+	@media (min-width: 561px) {
+		.pick { anchor-scope: --pick-open; }
+		.pick-open[aria-expanded="true"] { anchor-name: --pick-open; }
+
+		.pick-panel {
+			position: fixed;
+			position-anchor: --pick-open;
+			position-area: block-end span-inline-end;
+			position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+			inset: auto;
+			width: anchor-size(width);
+			margin-block: 4px;
+			/* Never lower than this, so that it moves above the button rather than shrinking to nothing. */
+			max-height: clamp(min(16rem, 45vh), 100% - 8px, 26rem);
+		}
+	}
 }
 
 /* ---- the open list of a native select ---- */
@@ -286,13 +350,27 @@ option, optgroup {
 		max-height: 60dvh;
 	}
 
-	.pick-row, option {
+	option {
 		padding-block: 0.55rem;   /* a row a thumb can hit */
 	}
 
 	/* Below this size a phone zooms the page when the field takes the focus. */
 	.pick-search {
 		font-size: 16px;
+	}
+}
+
+@media (max-width: 720px) {
+	.pick-open, .pick-row, .pick-search, .pick-all, .pick-close, .picker-text, .picker-add, .chip-remove {
+		min-height: 44px;
+	}
+
+	.pick-close, .chip-remove {
+		min-width: 44px;
+	}
+
+	.pick-row {
+		align-content: center;
 	}
 }
 
