@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 
+using Adaptive.Languages;
+
 using Microsoft.Extensions.Localization;
 
 namespace Adaptive.Card;
@@ -36,32 +38,21 @@ internal static class CardScript
 
 	private static Dictionary<string, string> TextsIn(string language, DashboardCardSettings card, IStringLocalizer<CardStrings> words)
 	{
-		CultureInfo culture = CultureInfo.CurrentCulture, shown = CultureInfo.CurrentUICulture;
-
-		try
+		return InLanguage.Run(CultureInfo.GetCultureInfo(language), () => new Dictionary<string, string>(StringComparer.Ordinal)
 		{
-			CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
-
-			return new Dictionary<string, string>(StringComparer.Ordinal)
-			{
-				["name"] = card.Name(),
-				["description"] = card.Description(),
-				["item"] = card.ItemLabel(),
-				["hoursBack"] = words["CardHoursBack"],
-				["hoursAhead"] = words["CardHoursAhead"],
-				["marks"] = words["CardMarks"],
-				["heading"] = words["CardHeading"],
-				["oneLine"] = words["CardOneLine"],
-				["twoLines"] = words["CardTwoLines"],
-				["choose"] = words["CardChoose"],
-				["notRunning"] = words["CardAppNotRunning"],
-				["cannotOpen"] = words["CardAppCannotOpen"]
-			};
-		}
-		finally
-		{
-			(CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, shown);
-		}
+			["name"] = card.Name(),
+			["description"] = card.Description(),
+			["item"] = card.ItemLabel(),
+			["hoursBack"] = words["CardHoursBack"],
+			["hoursAhead"] = words["CardHoursAhead"],
+			["marks"] = words["CardMarks"],
+			["heading"] = words["CardHeading"],
+			["oneLine"] = words["CardOneLine"],
+			["twoLines"] = words["CardTwoLines"],
+			["choose"] = words["CardChoose"],
+			["notRunning"] = words["CardAppNotRunning"],
+			["cannotOpen"] = words["CardAppCannotOpen"]
+		});
 	}
 
 	private static string Template()

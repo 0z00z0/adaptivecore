@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+	<resheader name="resmimetype">
+		<value>text/microsoft-resx</value>
+	</resheader>
+	<resheader name="version">
+		<value>2.0</value>
+	</resheader>
+	<resheader name="reader">
+		<value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<resheader name="writer">
+		<value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+	</resheader>
+	<data name="JustNow" xml:space="preserve">
+		<value>nå nettopp</value>
+	</data>
+	<data name="SecondsAgo" xml:space="preserve">
+		<value>for {0} s siden</value>
+	</data>
+	<data name="MinutesAgo" xml:space="preserve">
+		<value>for {0} min siden</value>
+	</data>
+	<data name="HoursAgo" xml:space="preserve">
+		<value>for {0} h siden</value>
+	</data>
+	<data name="HoursMinutesAgo" xml:space="preserve">
+		<value>for {0} h {1} min siden</value>
+	</data>
+	<data name="DayAgo" xml:space="preserve">
+		<value>for 1 dag siden</value>
+	</data>
+	<data name="DaysAgo" xml:space="preserve">
+		<value>for {0} dager siden</value>
+	</data>
+	<data name="AnyMoment" xml:space="preserve">
+		<value>når som helst</value>
+	</data>
+	<data name="InSeconds" xml:space="preserve">
+		<value>om {0} s</value>
+	</data>
+	<data name="InMinutes" xml:space="preserve">
+		<value>om {0} min</value>
+	</data>
+	<data name="InHours" xml:space="preserve">
+		<value>om {0} h</value>
+	</data>
+	<data name="InHoursMinutes" xml:space="preserve">
+		<value>om {0} h {1} min</value>
+	</data>
+	<data name="NamesAnd" xml:space="preserve">
+		<value>{0} og {1}</value>
+	</data>
+</root>
