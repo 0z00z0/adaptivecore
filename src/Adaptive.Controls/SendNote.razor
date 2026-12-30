@@ -1,0 +1,24 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+@* The status region is always there: a screen reader says only what comes into a region it already knows. *@
+@if (Why is { Length: > 0 })
+{
+	<span class="send-note" id="@Id">@Why</span>
+}
+<span class="send-note @(Failed ? "bad" : null)" role="status">@(Sending?.IsRunning == true ? Words["Sending"] : Sending?.Error)</span>
+
+@code {
+	/// <summary>What the control above sends with, or <c>null</c> where it sends nothing.</summary>
+	[Parameter]
+	public Sending? Sending { get; set; }
+
+	/// <summary>Why the control is locked, or <c>null</c> where it is not.</summary>
+	[Parameter]
+	public string? Why { get; set; }
+
+	/// <summary>The id of the reason, for the control's <c>aria-describedby</c>.</summary>
+	[Parameter]
+	public string? Id { get; set; }
+
+	private bool Failed => Sending is { IsRunning: false, Error: not null };
+}

@@ -135,4 +135,88 @@
 	<data name="UnknownLabel" xml:space="preserve">
 		<value>No such label yet</value>
 	</data>
+	<data name="Sending" xml:space="preserve">
+		<value>Sending</value>
+	</data>
+	<data name="SendFailed" xml:space="preserve">
+		<value>That did not work. Try again.</value>
+	</data>
+	<data name="All" xml:space="preserve">
+		<value>All</value>
+	</data>
+	<data name="ShowEverything" xml:space="preserve">
+		<value>Show everything</value>
+	</data>
+	<data name="HiddenOne" xml:space="preserve">
+		<value>1 is hidden</value>
+	</data>
+	<data name="HiddenMany" xml:space="preserve">
+		<value>{0} are hidden</value>
+	</data>
+	<data name="Stop" xml:space="preserve">
+		<value>Stop</value>
+	</data>
+	<data name="Stopping" xml:space="preserve">
+		<value>Stopping</value>
+	</data>
+	<data name="TimeLeft" xml:space="preserve">
+		<value>{0} left</value>
+	</data>
+	<data name="Keep" xml:space="preserve">
+		<value>Keep</value>
+	</data>
+	<data name="Cancel" xml:space="preserve">
+		<value>Cancel</value>
+	</data>
+	<data name="GotIt" xml:space="preserve">
+		<value>Got it</value>
+	</data>
+	<data name="MoveUp" xml:space="preserve">
+		<value>Move {0} up</value>
+	</data>
+	<data name="MoveDown" xml:space="preserve">
+		<value>Move {0} down</value>
+	</data>
+	<data name="NewTab" xml:space="preserve">
+		<value>opens in a new tab</value>
+	</data>
+	<data name="FineLess" xml:space="preserve">
+		<value>{0}: a little less</value>
+	</data>
+	<data name="FineMore" xml:space="preserve">
+		<value>{0}: a little more</value>
+	</data>
+	<data name="NotFoundAnyMore" xml:space="preserve">
+		<value>{0} (no longer there)</value>
+	</data>
+	<data name="NoLongerThere" xml:space="preserve">
+		<value>No longer there</value>
+	</data>
+	<data name="MoveTo" xml:space="preserve">
+		<value>Move to</value>
+	</data>
+	<data name="NoGroup" xml:space="preserve">
+		<value>Other</value>
+	</data>
+	<data name="ShowNext" xml:space="preserve">
+		<value>Show {0} more matches</value>
+	</data>
+	<data name="Locked" xml:space="preserve">
+		<value>Locked</value>
+	</data>
+	<data name="Unlock" xml:space="preserve">
+		<value>Unlock</value>
+	</data>
+	<data name="Reset" xml:space="preserve">
+		<value>Reset</value>
+	</data>
+	<data name="NotMeasured" xml:space="preserve">
+		<value>Not measured yet</value>
+	</data>
+	<data name="ChangeNamed" xml:space="preserve">
+		<value>Change {0}, now {1}</value>
+	</data>
+	<data name="OtherTime" xml:space="preserve">
+		<value>Other time</value>
+	</data>
 </root>

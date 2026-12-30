@@ -1,0 +1,52 @@
+@page "/parts"
+@attribute [OpenToEveryAccount]
+@implements IPageClock
+@implements IDisposable
+
+<PageTitle>Parts</PageTitle>
+
+<h1 class="pagetitle">Parts</h1>
+
+<SectionIndex Items="_sections" OnJump="Jump" />
+
+<Fold Id="one" Title="Part 1" Count="4" @bind-Open="_oneOpen">
+	<p>light.example_1</p>
+</Fold>
+
+<Fold Id="two" Title="Part 2" BangKind="warn" BangTitle="switch.unknown_1" @bind-Open="_twoOpen">
+	<p>switch.unknown_1</p>
+</Fold>
+
+<p><TickRegion Clock="this">@Now.ToString("T", CultureInfo.CurrentCulture)</TickRegion></p>
+
+@code {
+	private readonly IReadOnlyList<SectionIndex.Item> _sections = [new("one", "Part 1", 4), new("two", "Part 2", BangKind: "warn", BangTitle: "switch.unknown_1")];
+
+	private System.Threading.Timer? _timer;
+	private bool _oneOpen;
+	private bool _twoOpen;
+
+	public DateTimeOffset Now { get; private set; } = DateTimeOffset.Now;
+
+	public event Action? Tick;
+
+	protected override void OnInitialized() => _timer = new System.Threading.Timer(
+		_ => _ = InvokeAsync(() =>
+		{
+			Now = DateTimeOffset.Now;
+			Tick?.Invoke();
+		}),
+		null,
+		TimeSpan.FromSeconds(1),
+		TimeSpan.FromSeconds(1));
+
+	public void Dispose() => _timer?.Dispose();
+
+	private void Jump(string id)
+	{
+		if (id == "one")
+			_oneOpen = true;
+		else
+			_twoOpen = true;
+	}
+}

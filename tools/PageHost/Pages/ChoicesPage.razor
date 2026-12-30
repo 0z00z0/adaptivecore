@@ -1,0 +1,14 @@
+@page "/choices"
+@attribute [OpenToEveryAccount]
+
+<PageTitle>Choices</PageTitle>
+
+<h1 class="pagetitle">Choices</h1>
+
+<Pair Name="Pair" Word="@(_pair == 0 ? "1" : "0")" WordKind="@(_pair == 0 ? "on" : "off")" Options="@(["1", "0"])" Current="_pair" OnSelect="index => _pair = index">
+	<Help>light.example_1</Help>
+</Pair>
+
+@code {
+	private int _pair;
+}

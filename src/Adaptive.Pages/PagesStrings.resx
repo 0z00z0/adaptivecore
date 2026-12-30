@@ -63,4 +63,31 @@
 	<data name="ByTheDevice" xml:space="preserve">
 		<value>On the device, or unknown source</value>
 	</data>
+	<data name="Version" xml:space="preserve">
+		<value>Version</value>
+	</data>
+	<data name="Reconnecting" xml:space="preserve">
+		<value>The connection to the app is lost. Connecting again.</value>
+	</data>
+	<data name="ReconnectFailed" xml:space="preserve">
+		<value>The app does not answer.</value>
+	</data>
+	<data name="TryAgain" xml:space="preserve">
+		<value>Try again</value>
+	</data>
+	<data name="RefusedBecause" xml:space="preserve">
+		<value>Home Assistant refused: {0}</value>
+	</data>
+	<data name="Refused" xml:space="preserve">
+		<value>Home Assistant refused, and gave no reason.</value>
+	</data>
+	<data name="ActionMissing" xml:space="preserve">
+		<value>Home Assistant does not have this action. The integration may need an update.</value>
+	</data>
+	<data name="NoAnswer" xml:space="preserve">
+		<value>Home Assistant did not answer.</value>
+	</data>
+	<data name="NothingWhileWaiting" xml:space="preserve">
+		<value>Home Assistant is not answering, so nothing can be listed.</value>
+	</data>
 </root>

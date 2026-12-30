@@ -339,6 +339,9 @@ body { color: var(--ink); font-family: var(--font-body); font-size: var(--t-md);
 .row.per .row-value { color: var(--ink-3); }
 
 @media (max-width: 720px) {
+	/* The mark stays small, and what a thumb can hit is 44 px. */
+	.info-i { position: relative; }
+	.info-i::after { content: ""; position: absolute; inset: -13px; }
 	.info-pop { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; }
 	.pair { width: 100%; border-radius: min(22px, var(--r-big)); padding: 6px 6px 6px 14px; }
 	.pair-btns { flex: 1 1 100%; }
@@ -670,9 +673,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .subnav a { color: var(--ink); border-bottom-color: var(--line); }
 .subnav a:hover { border-bottom-color: var(--ink-3); }
 .subnav a.cur { color: var(--accent); border-bottom-color: var(--accent); font-weight: var(--w-bold); }
-/* Pinned to the open icon so an (i) near the right edge opens leftwards. One bubble is open at a time, so one name. */
+/* Pinned to the open icon so an (i) near the right edge opens leftwards. */
 @supports (anchor-name: --a) {
 	@media (min-width: 721px) {
+		/* Each to its own icon, also for help inside help. */
+		.info { anchor-scope: --info-open; }
 		.info-i[aria-expanded="true"] { anchor-name: --info-open; }
 		.info-pop { position: fixed; position-anchor: --info-open; left: calc(anchor(left) - 10px); top: calc(anchor(bottom) + 6px); position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline; }
 	}

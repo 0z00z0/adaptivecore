@@ -1,0 +1,37 @@
+@page "/rows"
+@attribute [OpenToEveryAccount]
+
+<PageTitle>Rows</PageTitle>
+
+<h1 class="pagetitle">Rows</h1>
+
+<Fold Id="controls" Title="Row" Summary="Stepper" Count="2" @bind-Open="_open">
+	<div class="rows">
+		<Row Label="Stepper" Value="@Written(_percent, " %")" IsOwn="_percent != 50" DefaultText="@Written(50, " %")"
+			 IsEditing="_editing == 1" OnToggleEdit="() => Edit(1)" OnRevert="() => _percent = 50">
+			<Help>light.example_1</Help>
+			<ChildContent>
+				<Stepper @bind-Value="_percent" Text="@Written(_percent, " %")" Label="Stepper" Unit=" %" Step="5" Max="100" />
+			</ChildContent>
+		</Row>
+		<Row Label="Row" Value="@Written(_percent, " %")" IsWide="true">
+			<ChildContent>
+				<Stepper @bind-Value="_percent" Text="@Written(_percent, " %")" Label="Row" Unit=" %" Step="5" Max="100" />
+			</ChildContent>
+		</Row>
+	</div>
+</Fold>
+
+<Fold Id="long" Title="EntityListPicker, LabelPicker" Summary="light.example_1, light.example_with_a_long_name_that_wraps" Count="2">
+	<p>light.example_1</p>
+</Fold>
+
+@code {
+	private bool _open = true;
+	private int _editing;
+	private double _percent = 50;
+
+	private void Edit(int row) => _editing = _editing == row ? 0 : row;
+
+	private static string Written(double value, string unit) => value.ToString("0.#", CultureInfo.CurrentCulture) + unit;
+}

@@ -67,16 +67,7 @@ Never, for every component: reads or writes a settings document, calls an action
 
 A text left unset is the library's own, in the reader's language. Wording for a person is the caller's everywhere else.
 
-## What the pickers offer
-
-`EntityOffers`, scoped, from `AddAdaptiveOffers()`:
-
-- Entities, as `EntityOption(EntityId, FriendlyName, AreaName, AreaId)`: `InDomains(domains)`, `WithDeviceClass(domain, classes)`, `DatesAndTimes()` (date and time helpers, and sensors with device class `timestamp` or `date`). Hidden ones are included.
-- `Rooms()`, as `RoomOption(Id, Name, FloorId, FloorName)`: by floor level, then name; rooms on no floor last.
-- `ChoicesOf(id)`: the choices of a `select` or `input_select`, empty for any other entity. `StateOf(id)`: what an entity stands on, `null` when unknown or unavailable.
-- `DeviceClassesIn(domain)`, `Labels()`, `NameOf(id)`, `Knows(id)`, `Lookup`.
-
-An unread house gives empty lists. Nothing is kept between two questions, so a room renamed in Home Assistant is right the next time the page asks. It does not redraw a page: ask again when `CoreConnection.SomethingChanged` or `HomeAssistantLink.Changed` says so. The page host registers no offers: give the pickers made-up lists there.
+What the pickers offer, `EntityOffers`, is in [pages-offers.md](pages-offers.md).
 
 ## Who changed something
 

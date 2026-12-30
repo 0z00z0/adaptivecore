@@ -1,0 +1,23 @@
+@page "/sentences"
+@attribute [OpenToEveryAccount]
+@inject TimeWords Words
+@inject IStringLocalizer<LanguagesStrings> Localiser
+
+<PageTitle>Sentences</PageTitle>
+
+<h1 class="pagetitle">Sentences</h1>
+
+<ul>
+	<li>@Words.Ago(Now.AddSeconds(-5)) · @Words.Ago(Now.AddSeconds(-42)) · @Words.Ago(Now.AddMinutes(-185)) · @Words.Ago(Now.AddDays(-2))</li>
+	<li>@Words.In(Now) · @Words.In(Now.AddSeconds(90)) · @Words.In(Now.AddMinutes(185))</li>
+	<li>@Words.Clock(Now) · @Words.ClockWithSeconds(Now)</li>
+	<li>@Localiser.InARow([.. MadeUpHouse.Rooms.Select(room => room.Name)])</li>
+</ul>
+@foreach (var floor in MadeUpHouse.Rooms.GroupBy(room => room.FloorName))
+{
+	<p>@(floor.Key ?? "–"): @Localiser.InARow([.. floor.Select(room => room.Name)])</p>
+}
+
+@code {
+	private static DateTimeOffset Now => DateTimeOffset.Now;
+}

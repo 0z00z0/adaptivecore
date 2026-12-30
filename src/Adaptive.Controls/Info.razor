@@ -1,15 +1,15 @@
 @namespace Adaptive.Controls
 @inject IStringLocalizer<ControlsStrings> Words
-@* Renders nothing without help text. A button for a click and a keyboard, never a hover-only title. *@
+@* Renders nothing without help text. A button for a click and a keyboard, never a hover-only title.
+   adaptive-panel.js presses it on Escape and on a press outside; a press in the text never reaches what is behind. *@
 @if (ChildContent is not null)
 {
-	<span class="info" @onkeydown="OnKeyDown">
+	<span class="info" data-panel @onclick:stopPropagation="true">
 		<button type="button"
 				class="info-i @InfoSeverityClass.Of(Severity)"
 				aria-expanded="@(_open ? "true" : "false")"
 				aria-label="@Words["About", Label]"
-				@onclick="Toggle"
-				@onclick:stopPropagation="true">i</button>
+				@onclick="Toggle">i</button>
 
 		@if (_open)
 		{
@@ -37,10 +37,4 @@
 	private bool _open;
 
 	private void Toggle() => _open = !_open;
-
-	private void OnKeyDown(KeyboardEventArgs args)
-	{
-		if (args.Key == "Escape")
-			_open = false;
-	}
 }

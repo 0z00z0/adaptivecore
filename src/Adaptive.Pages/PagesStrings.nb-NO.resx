@@ -63,4 +63,31 @@
 	<data name="ByTheDevice" xml:space="preserve">
 		<value>På enheten, eller ukjent kilde</value>
 	</data>
+	<data name="Version" xml:space="preserve">
+		<value>Versjon</value>
+	</data>
+	<data name="Reconnecting" xml:space="preserve">
+		<value>Forbindelsen til appen er brutt. Kobler til på nytt.</value>
+	</data>
+	<data name="ReconnectFailed" xml:space="preserve">
+		<value>Appen svarer ikke.</value>
+	</data>
+	<data name="TryAgain" xml:space="preserve">
+		<value>Prøv igjen</value>
+	</data>
+	<data name="RefusedBecause" xml:space="preserve">
+		<value>Home Assistant avviste det: {0}</value>
+	</data>
+	<data name="Refused" xml:space="preserve">
+		<value>Home Assistant avviste det uten å si hvorfor.</value>
+	</data>
+	<data name="ActionMissing" xml:space="preserve">
+		<value>Home Assistant har ikke denne handlingen. Integrasjonen må kanskje oppdateres.</value>
+	</data>
+	<data name="NoAnswer" xml:space="preserve">
+		<value>Home Assistant svarte ikke.</value>
+	</data>
+	<data name="NothingWhileWaiting" xml:space="preserve">
+		<value>Home Assistant svarer ikke, så ingenting kan vises.</value>
+	</data>
 </root>

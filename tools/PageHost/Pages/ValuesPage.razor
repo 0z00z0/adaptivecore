@@ -1,0 +1,49 @@
+@page "/values"
+@attribute [OpenToEveryAccount]
+
+<PageTitle>Values</PageTitle>
+
+<h1 class="pagetitle">Values</h1>
+
+<div class="rows">
+	<Row Label="Stepper" Value="@Written(_percent, " %")" IsOwn="_percent != 50" DefaultText="@Written(50, " %")"
+		 IsEditing="_editing == 1" OnToggleEdit="() => Edit(1)" OnRevert="() => _percent = 50">
+		<Help>light.example_1</Help>
+		<ChildContent>
+			<Stepper @bind-Value="_percent" Text="@Written(_percent, " %")" Label="Stepper" Unit=" %" Step="5" Max="100" />
+		</ChildContent>
+	</Row>
+	<Row Label="NumberEntry" Value="@Written(_wide, " lx")" Severity="InfoSeverity.Warn" IsEditing="_editing == 2" OnToggleEdit="() => Edit(2)">
+		<Help>0 - 100000 lx</Help>
+		<ChildContent>
+			<Stepper @bind-Value="_wide" Text="@Written(_wide, " lx")" Label="NumberEntry" Unit=" lx" Max="100000" />
+		</ChildContent>
+	</Row>
+	<Row Label="PresetSlider" Value="@Written(_degrees, " °C")" IsWide="true">
+		<ChildContent>
+			<PresetSlider Value="_degrees" ValueChanged="value => _degrees = value ?? 20.5" DefaultValue="20.5" AtDefault="_degrees == 20.5"
+						  Options="_stops" Inheritable="true" Decimals="1" Unit=" °C" AriaLabel="PresetSlider" />
+		</ChildContent>
+	</Row>
+	<Row Label="PresetSlider 2" Value="@Written(_level, " %")" IsWide="true">
+		<ChildContent>
+			<PresetSlider Value="_level" ValueChanged="value => _level = value ?? 40" Options="_levels" Unit=" %"
+						  ShowStepWording="true" AriaLabel="PresetSlider 2" FineAdjustable="true" />
+		</ChildContent>
+	</Row>
+</div>
+
+@code {
+	private static readonly IReadOnlyList<PresetChoice> _stops = [new(18, "18"), new(19.5, "19,5"), new(22, "22")];
+	private static readonly IReadOnlyList<PresetChoice> _levels = [new(20, "A"), new(40, "B"), new(80, "C")];
+
+	private int _editing;
+	private double _percent = 50;
+	private double _wide = 250;
+	private double _degrees = 20.5;
+	private double _level = 40;
+
+	private void Edit(int row) => _editing = _editing == row ? 0 : row;
+
+	private static string Written(double value, string unit) => value.ToString("0.#", CultureInfo.CurrentCulture) + unit;
+}

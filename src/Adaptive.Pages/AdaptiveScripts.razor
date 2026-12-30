@@ -1,8 +1,10 @@
 @namespace Adaptive.Pages
 @inject AdaptiveAppSettings App
 <script src="@($"_content/Adaptive.Controls/preset-slider.js?v={AppVersion.Token}")"></script>
+<script src="@($"_content/Adaptive.Controls/curve.js?v={AppVersion.Token}")"></script>
 <script src="_framework/blazor.web.js"></script>
 <script src="@($"_content/Adaptive.Pages/adaptive-frame.js?v={AppVersion.Token}")" data-slug="@App.Slug"></script>
+<script src="@($"_content/Adaptive.Pages/adaptive-parts.js?v={AppVersion.Token}")"></script>
 @ChildContent
 
 @code {

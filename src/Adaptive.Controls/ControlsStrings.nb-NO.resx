@@ -135,4 +135,88 @@
 	<data name="UnknownLabel" xml:space="preserve">
 		<value>Etiketten finnes ikke ennå</value>
 	</data>
+	<data name="Sending" xml:space="preserve">
+		<value>Sender</value>
+	</data>
+	<data name="SendFailed" xml:space="preserve">
+		<value>Det virket ikke. Prøv igjen.</value>
+	</data>
+	<data name="All" xml:space="preserve">
+		<value>Alle</value>
+	</data>
+	<data name="ShowEverything" xml:space="preserve">
+		<value>Vis alt</value>
+	</data>
+	<data name="HiddenOne" xml:space="preserve">
+		<value>1 er skjult</value>
+	</data>
+	<data name="HiddenMany" xml:space="preserve">
+		<value>{0} er skjult</value>
+	</data>
+	<data name="Stop" xml:space="preserve">
+		<value>Stopp</value>
+	</data>
+	<data name="Stopping" xml:space="preserve">
+		<value>Stopper</value>
+	</data>
+	<data name="TimeLeft" xml:space="preserve">
+		<value>{0} igjen</value>
+	</data>
+	<data name="Keep" xml:space="preserve">
+		<value>Behold</value>
+	</data>
+	<data name="Cancel" xml:space="preserve">
+		<value>Avbryt</value>
+	</data>
+	<data name="GotIt" xml:space="preserve">
+		<value>Greit</value>
+	</data>
+	<data name="MoveUp" xml:space="preserve">
+		<value>Flytt {0} opp</value>
+	</data>
+	<data name="MoveDown" xml:space="preserve">
+		<value>Flytt {0} ned</value>
+	</data>
+	<data name="NewTab" xml:space="preserve">
+		<value>åpnes i en ny fane</value>
+	</data>
+	<data name="FineLess" xml:space="preserve">
+		<value>{0}: litt mindre</value>
+	</data>
+	<data name="FineMore" xml:space="preserve">
+		<value>{0}: litt mer</value>
+	</data>
+	<data name="NotFoundAnyMore" xml:space="preserve">
+		<value>{0} (finnes ikke lenger)</value>
+	</data>
+	<data name="NoLongerThere" xml:space="preserve">
+		<value>Finnes ikke lenger</value>
+	</data>
+	<data name="MoveTo" xml:space="preserve">
+		<value>Flytt til</value>
+	</data>
+	<data name="NoGroup" xml:space="preserve">
+		<value>Andre</value>
+	</data>
+	<data name="ShowNext" xml:space="preserve">
+		<value>Vis {0} treff til</value>
+	</data>
+	<data name="Locked" xml:space="preserve">
+		<value>Låst</value>
+	</data>
+	<data name="Unlock" xml:space="preserve">
+		<value>Lås opp</value>
+	</data>
+	<data name="Reset" xml:space="preserve">
+		<value>Nullstill</value>
+	</data>
+	<data name="NotMeasured" xml:space="preserve">
+		<value>Ikke målt ennå</value>
+	</data>
+	<data name="ChangeNamed" xml:space="preserve">
+		<value>Endre {0}, nå {1}</value>
+	</data>
+	<data name="OtherTime" xml:space="preserve">
+		<value>Annen tid</value>
+	</data>
 </root>

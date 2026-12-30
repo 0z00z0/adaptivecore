@@ -1,0 +1,40 @@
+@page "/pickers"
+@attribute [OpenToEveryAccount]
+
+<PageTitle>Pickers</PageTitle>
+
+<h1 class="pagetitle">Pickers</h1>
+
+<div class="rows one">
+	<div class="field">
+		<label for="one">EntityPicker</label>
+		<EntityPicker Id="one" @bind-Value="_entity" Options="MadeUpHouse.Lights" Others="MadeUpHouse.Switches" CurrentAreaId="room_b" Lookup="MadeUpHouse.Lookup" />
+	</div>
+	<div class="field">
+		<label for="unknown">EntityPicker 2</label>
+		<EntityPicker Id="unknown" @bind-Value="_unknown" Options="MadeUpHouse.Lights" Lookup="MadeUpHouse.Lookup" />
+	</div>
+	<div class="field">
+		<label for="empty">EntityPicker 3</label>
+		<EntityPicker Id="empty" />
+	</div>
+	<div class="field">
+		<label for="many">EntityListPicker</label>
+		<EntityListPicker Id="many" @bind-Value="_entities" Options="MadeUpHouse.Lights" Lookup="MadeUpHouse.Lookup" />
+	</div>
+	<div class="field">
+		<label for="label">LabelPicker</label>
+		<LabelPicker Id="label" @bind-Value="_label" Options="MadeUpHouse.Labels" />
+	</div>
+	<div class="field">
+		<label for="nolabel">LabelPicker 2</label>
+		<LabelPicker Id="nolabel" />
+	</div>
+</div>
+
+@code {
+	private string? _entity;
+	private string? _unknown = "switch.unknown_1";
+	private IReadOnlyList<string> _entities = ["light.example_1", "light.unknown_1"];
+	private string? _label;
+}

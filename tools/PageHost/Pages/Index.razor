@@ -1,154 +1,22 @@
 @page "/"
 @attribute [OpenToEveryAccount]
-@implements IPageClock
-@implements IDisposable
-@inject TimeWords Words
-@inject IStringLocalizer<LanguagesStrings> Localiser
 
 <PageTitle>PageHost</PageTitle>
 
 <h1 class="pagetitle">PageHost</h1>
+<p class="lede">
+	<a href="choices">Choices</a> <a href="actions">Actions</a> <a href="values">Values</a> <a href="pickers">Pickers</a>
+	<a href="curve">Curve</a> <a href="parts">Parts</a> <a href="rows">Rows</a> <a href="sentences">Sentences</a>
+</p>
 <p class="lede"><a href="settings">SaveBar</a> <a href="room/example">Room A</a> <a href="overview">Overviews</a> <a href="activity">Activity</a></p>
-
-<SectionIndex Items="_sections" OnJump="Jump" />
-
-<Fold Id="controls" Title="Row" Summary="Stepper, PresetSlider" Count="4" @bind-Open="_controlsOpen">
-	<div class="rows">
-		<Row Label="Stepper" Value="@Written(_percent, " %")" IsOwn="_percent != 50" DefaultText="@Written(50, " %")"
-			 IsEditing="_editing == 1" OnToggleEdit="() => Edit(1)" OnRevert="() => _percent = 50">
-			<Help>light.example_1</Help>
-			<ChildContent>
-				<Stepper @bind-Value="_percent" Text="@Written(_percent, " %")" Label="Stepper" Unit=" %" Step="5" Max="100" />
-			</ChildContent>
-		</Row>
-		<Row Label="NumberEntry" Value="@Written(_wide, " lx")" Severity="InfoSeverity.Warn" IsEditing="_editing == 2" OnToggleEdit="() => Edit(2)">
-			<Help>0 - 100000 lx</Help>
-			<ChildContent>
-				<Stepper @bind-Value="_wide" Text="@Written(_wide, " lx")" Label="NumberEntry" Unit=" lx" Max="100000" />
-			</ChildContent>
-		</Row>
-		<Row Label="PresetSlider" Value="@Written(_degrees, " °C")" IsWide="true">
-			<ChildContent>
-				<PresetSlider Value="_degrees" ValueChanged="value => _degrees = value ?? 20.5" DefaultValue="20.5" AtDefault="_degrees == 20.5"
-							  Options="_stops" Inheritable="true" Decimals="1" Unit=" °C" AriaLabel="PresetSlider" />
-			</ChildContent>
-		</Row>
-		<Row Label="PresetSlider 2" Value="@Written(_level, " %")" IsWide="true">
-			<ChildContent>
-				<PresetSlider Value="_level" ValueChanged="value => _level = value ?? 40" Options="_levels" Unit=" %"
-							  ShowStepWording="true" AriaLabel="PresetSlider 2" FineAdjustable="true" />
-			</ChildContent>
-		</Row>
-	</div>
-</Fold>
-
-<Fold Id="pickers" Title="EntityPicker" BangKind="warn" BangTitle="switch.unknown_1" @bind-Open="_pickersOpen">
-	<div class="rows one">
-		<div class="field">
-			<label for="one">EntityPicker</label>
-			<EntityPicker Id="one" @bind-Value="_entity" Options="MadeUpHouse.Lights" Others="MadeUpHouse.Switches" CurrentAreaId="room_b" Lookup="MadeUpHouse.Lookup" />
-		</div>
-		<div class="field">
-			<label for="unknown">EntityPicker 2</label>
-			<EntityPicker Id="unknown" @bind-Value="_unknown" Options="MadeUpHouse.Lights" Lookup="MadeUpHouse.Lookup" />
-		</div>
-		<div class="field">
-			<label for="empty">EntityPicker 3</label>
-			<EntityPicker Id="empty" />
-		</div>
-		<div class="field">
-			<label for="many">EntityListPicker</label>
-			<EntityListPicker Id="many" @bind-Value="_entities" Options="MadeUpHouse.Lights" Lookup="MadeUpHouse.Lookup" />
-		</div>
-		<div class="field">
-			<label for="label">LabelPicker</label>
-			<LabelPicker Id="label" @bind-Value="_label" Options="MadeUpHouse.Labels" />
-		</div>
-		<div class="field">
-			<label for="nolabel">LabelPicker 2</label>
-			<LabelPicker Id="nolabel" />
-		</div>
-	</div>
-</Fold>
-
-<Fold Id="long" Title="EntityListPicker, LabelPicker" Summary="light.example_1, light.example_with_a_long_name_that_wraps" Count="2">
-	<p>light.example_1</p>
-</Fold>
-
-<Fold Id="words" Title="TimeWords, InARow, Rooms" @bind-Open="_wordsOpen">
-	<ul>
-		<li>@Words.Ago(Now.AddSeconds(-5)) · @Words.Ago(Now.AddSeconds(-42)) · @Words.Ago(Now.AddMinutes(-185)) · @Words.Ago(Now.AddDays(-2))</li>
-		<li>@Words.In(Now) · @Words.In(Now.AddSeconds(90)) · @Words.In(Now.AddMinutes(185))</li>
-		<li>@Words.Clock(Now) · @Words.ClockWithSeconds(Now)</li>
-		<li>@Localiser.InARow([.. MadeUpHouse.Rooms.Select(room => room.Name)])</li>
-	</ul>
-	@foreach (var floor in MadeUpHouse.Rooms.GroupBy(room => room.FloorName))
-	{
-		<p>@(floor.Key ?? "–"): @Localiser.InARow([.. floor.Select(room => room.Name)])</p>
-	}
-</Fold>
-
-<Pair Name="Pair" Word="@(_pair == 0 ? "1" : "0")" WordKind="@(_pair == 0 ? "on" : "off")" Options="@(["1", "0"])" Current="_pair" OnSelect="index => _pair = index">
-	<Help>light.example_1</Help>
-</Pair>
 
 <p>
 	<Chip Kind="auto" Word="Chip 1" /> <Chip Kind="hand" Word="Chip 2" /> <Chip Kind="idle" Word="Chip 3" Bare="true" />
 	<Bang Kind="bad" Title="light.example_2" />
 </p>
 
-<p><TickRegion Clock="this">@Now.ToString("T", CultureInfo.CurrentCulture)</TickRegion></p>
-
 <div style="display: flex; justify-content: flex-end">
 	<Info Label="Info" Severity="InfoSeverity.Bad">light.example_1, light.example_2, light.example_3, light.example_4</Info>
 </div>
 
-@code {
-	private static readonly IReadOnlyList<PresetChoice> _stops = [new(18, "18"), new(19.5, "19,5"), new(22, "22")];
-	private static readonly IReadOnlyList<PresetChoice> _levels = [new(20, "A"), new(40, "B"), new(80, "C")];
-
-	private readonly IReadOnlyList<SectionIndex.Item> _sections = [new("controls", "Row", 4), new("pickers", "EntityPicker", BangKind: "warn", BangTitle: "switch.unknown_1")];
-
-	private System.Threading.Timer? _timer;
-	private bool _controlsOpen = true;
-	private bool _pickersOpen = true;
-	private bool _wordsOpen = true;
-	private int _editing;
-	private int _pair;
-	private double _percent = 50;
-	private double _wide = 250;
-	private double _degrees = 20.5;
-	private double _level = 40;
-	private string? _entity;
-	private string? _unknown = "switch.unknown_1";
-	private IReadOnlyList<string> _entities = ["light.example_1", "light.unknown_1"];
-	private string? _label;
-
-	public DateTimeOffset Now { get; private set; } = DateTimeOffset.Now;
-
-	public event Action? Tick;
-
-	protected override void OnInitialized() => _timer = new System.Threading.Timer(
-		_ => _ = InvokeAsync(() =>
-		{
-			Now = DateTimeOffset.Now;
-			Tick?.Invoke();
-		}),
-		null,
-		TimeSpan.FromSeconds(1),
-		TimeSpan.FromSeconds(1));
-
-	public void Dispose() => _timer?.Dispose();
-
-	private void Edit(int row) => _editing = _editing == row ? 0 : row;
-
-	private void Jump(string id)
-	{
-		if (id == "controls")
-			_controlsOpen = true;
-		else
-			_pickersOpen = true;
-	}
-
-	private static string Written(double value, string unit) => value.ToString("0.#", CultureInfo.CurrentCulture) + unit;
-}
+<p>Info 2 <Info Label="Info 2">light.example_1 <Info Label="Info 3">light.example_2</Info></Info></p>

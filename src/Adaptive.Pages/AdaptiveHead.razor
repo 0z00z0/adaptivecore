@@ -7,13 +7,15 @@
 	@* Home Assistant strips a per-installation prefix and names it in a header, so this is read per request. *@
 	<base href="@IngressBasePath.For(Context)" />
 	<title>@App.Name</title>
-	<link rel="stylesheet" href="@Asset("controls.css")" />
-	<link rel="stylesheet" href="@Asset("adaptive.css")" />
+	@foreach (string name in Styles)
+	{
+		<link rel="stylesheet" href="@Asset(name)" />
+	}
 	@ChildContent
 	@* Blocking, after the stylesheets: the server paints the page, so a later theme would arrive a repaint late. *@
 	<script src="@Asset("adaptive-theme.js")" data-key="@($"{App.Slug}-theme")" data-themes="@AdaptiveThemes.DataThemeIds"
 			data-dark="@AdaptiveThemes.DarkDefault.Id" data-light="@AdaptiveThemes.LightDefault.Id"></script>
-	<script defer src="@Asset("adaptive-info.js")"></script>
+	<script defer src="@Asset("adaptive-panel.js")"></script>
 	<HeadOutlet @rendermode="InteractiveServer" />
 </head>
 
@@ -24,6 +26,13 @@
 
 	[CascadingParameter]
 	private HttpContext? Context { get; set; }
+
+	// In this order: a later file wins over an earlier one.
+	private static readonly string[] Styles =
+	[
+		"pickers.css", "controls.css", "adaptive.css",
+		"choices.css", "actions.css", "values.css", "curve.css", "rows.css", "sentences.css", "parts.css"
+	];
 
 	private static string Asset(string name) => $"_content/Adaptive.Controls/{name}?v={AppVersion.Token}";
 }
