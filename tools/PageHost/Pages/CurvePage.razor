@@ -4,3 +4,101 @@
 <PageTitle>Curve</PageTitle>
 
 <h1 class="pagetitle">Curve</h1>
+
+<section class="glass">
+	<CurveEditor Label="CurveEditor" Across="_across" Up="_up" Line="Line" Handles="Handles" OnMoved="Move"
+				 Bands="_bands" Now="@(new CurveNow(400, Level(400), $"X {Number(400)}: {Number(Level(400))} %"))" />
+</section>
+
+<div class="rows">
+	<Row Label="A: x" Value="@Number(_fromX)" IsEditing="_editing == 1" OnToggleEdit="() => Edit(1)">
+		<ChildContent><Stepper @bind-Value="_fromX" Text="@Number(_fromX)" Label="A: x" Min="1" Max="_toX - 1" /></ChildContent>
+	</Row>
+	<Row Label="A: y" Value="@($"{Number(_fromY)} %")" IsEditing="_editing == 2" OnToggleEdit="() => Edit(2)">
+		<ChildContent><Stepper @bind-Value="_fromY" Text="@($"{Number(_fromY)} %")" Label="A: y" Unit=" %" Max="100" /></ChildContent>
+	</Row>
+	<Row Label="B: x" Value="@Number(_toX)" IsEditing="_editing == 3" OnToggleEdit="() => Edit(3)">
+		<ChildContent><Stepper @bind-Value="_toX" Text="@Number(_toX)" Label="B: x" Min="_fromX + 1" Max="100000" /></ChildContent>
+	</Row>
+	<Row Label="B: y" Value="@($"{Number(_toY)} %")" IsEditing="_editing == 4" OnToggleEdit="() => Edit(4)">
+		<ChildContent><Stepper @bind-Value="_toY" Text="@($"{Number(_toY)} %")" Label="B: y" Unit=" %" Max="100" /></ChildContent>
+	</Row>
+	<Row Label="C" Value="@Number(_bend)" IsEditing="_editing == 5" OnToggleEdit="() => Edit(5)">
+		<ChildContent><Stepper @bind-Value="_bend" Text="@Number(_bend)" Label="C" Min="LeastBend" Max="MostBend" Step="0.1" /></ChildContent>
+	</Row>
+</div>
+
+<section class="glass">
+	<CurveEditor Label="CurveEditor 2" Across="_hours" Up="_degrees" Line="[new(0, _level), new(24, _level)]"
+				 Handles="@([new CurveHandle("level", 12, _level, "D", $"{Number(_level)} °C", Upright: new CurveWay(16, 24, 0.5))])"
+				 OnMoved="move => _level = move.Y" />
+</section>
+
+@code {
+	private const double LeastBend = 0.2;
+	private const double MostBend = 5;
+
+	private static readonly CurveAxis _across = new(1, 100_000, isLogarithmic: true,
+		[.. new double[] { 1, 10, 100, 1_000, 10_000, 100_000 }.Select(at => new CurveTick(at, Number(at)))]);
+
+	private static readonly CurveAxis _up = new(0, 100, ticks: [new(0, "0 %"), new(25, ""), new(50, "50 %"), new(75, ""), new(100, "100 %")]);
+
+	private static readonly IReadOnlyList<CurveBand> _bands =
+		[new(1, 100, "Band 1"), new(100, 1_000, "Band 2"), new(1_000, 10_000, "Band 3"), new(10_000, 100_000, "Band 4")];
+
+	private static readonly CurveAxis _hours = new(0, 24, ticks: [new(0, "0"), new(6, "6"), new(12, "12"), new(18, "18"), new(24, "24")]);
+	private static readonly CurveAxis _degrees = new(15, 25, ticks: [new(15, "15 °C"), new(20, "20 °C"), new(25, "25 °C")]);
+
+	private int _editing;
+	private double _fromX = 10;
+	private double _fromY = 20;
+	private double _toX = 5_000;
+	private double _toY = 90;
+	private double _bend = 1;
+	private double _level = 20.5;
+
+	private double MiddleX => Math.Sqrt(_fromX * _toX);
+
+	private IReadOnlyList<CurvePoint> Line =>
+		[.. Enumerable.Range(0, 101).Select(step => _across.ValueAt(step / 100.0)).Select(x => new CurvePoint(x, Level(x)))];
+
+	private IReadOnlyList<CurveHandle> Handles =>
+	[
+		new("from", _fromX, _fromY, "A", $"{Number(_fromX)}, {Number(_fromY)} %", new CurveWay(1, _toX - 1), new CurveWay(0, 100)),
+		// The bend is not a place on the graph, so its handle stands on the line and only its height is read.
+		.. _fromY == _toY
+			? Array.Empty<CurveHandle>()
+			: [new CurveHandle("bend", MiddleX, Level(MiddleX), "C", Number(_bend),
+				Upright: new CurveWay(Math.Min(Bent(LeastBend), Bent(MostBend)), Math.Max(Bent(LeastBend), Bent(MostBend))))],
+		new("to", _toX, _toY, "B", $"{Number(_toX)}, {Number(_toY)} %", new CurveWay(_fromX + 1, 100_000), new CurveWay(0, 100))
+	];
+
+	private void Move(CurveMove move)
+	{
+		switch (move.Id)
+		{
+			case "from":
+				(_fromX, _fromY) = (move.X, move.Y);
+				break;
+			case "to":
+				(_toX, _toY) = (move.X, move.Y);
+				break;
+			default:
+				_bend = Math.Clamp(Math.Log((move.Y - _fromY) / (_toY - _fromY)) / Math.Log(0.5), LeastBend, MostBend);
+				break;
+		}
+	}
+
+	private double Level(double x)
+	{
+		double along = Math.Clamp(Math.Log(x / _fromX) / Math.Log(_toX / _fromX), 0, 1);
+
+		return _fromY + ((_toY - _fromY) * Math.Pow(along, _bend));
+	}
+
+	private double Bent(double bend) => _fromY + ((_toY - _fromY) * Math.Pow(0.5, bend));
+
+	private void Edit(int row) => _editing = _editing == row ? 0 : row;
+
+	private static string Number(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
+}
