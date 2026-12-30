@@ -26,6 +26,12 @@ public sealed record AdaptiveAppSettings
 	/// <summary>Whether every command is written to its room's file. Off where left out.</summary>
 	public Func<IServiceProvider, bool>? CommandLogIsOn { get; init; }
 
+	/// <summary>
+	/// The addresses that may show the app's pages inside a frame, asked per response, so only singletons resolve
+	/// from the provider. None where left out.
+	/// </summary>
+	public Func<IServiceProvider, IEnumerable<string?>>? FramedBy { get; init; }
+
 	/// <summary>Where feedback is sent, or <c>null</c> where the app takes none.</summary>
 	public Uri? FeedbackAddress { get; init; }
 
