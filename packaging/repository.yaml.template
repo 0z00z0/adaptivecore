@@ -1,0 +1,4 @@
+# Stands in the root of the public repository Home Assistant adds. Replace every {{...}}.
+name: "{{Name}}"
+url: "{{Repository address}}"
+maintainer: "{{Owner}} ({{Owner address}})"

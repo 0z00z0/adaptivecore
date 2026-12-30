@@ -1,0 +1,21 @@
+# The app's .github/workflows/build.yml. Replace every {{...}}; {{app folder}} is the one holding config.yaml.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet build {{app folder}}/addon/src/{{Assembly}}/{{Assembly}}.csproj -c Release
+      - run: bash {{app folder}}/addon/src/AdaptiveCore/check-the-build-context.sh {{app folder}} --publish
