@@ -1,72 +1,78 @@
 @namespace Adaptive.Controls
 @inject IStringLocalizer<ControlsStrings> Words
-@* No press yields a value out of range. A range spanning decades gets a number box, which refuses and never clamps. *@
+@inject IJSRuntime Js
+@inject ILogger<Stepper> Logger
+@* No press yields a value out of range. A range spanning decades gets a number box, which refuses and never clamps.
+   Text fields, not number ones: from those the browser gives nothing at all for what is not a number.
+   preset-slider.js restores data-was on Escape, and marks the text of a field with data-closes. *@
 
-@if (NumberEntry.SpansDecades(Min, Max))
-{
-	<span class="numbox">
+<span class="number">
+	@if (NumberEntry.SpansDecades(Min, Max))
+	{
 		<span class="numbox-row">
-			@* step="any": there is no grain to declare, and a legal 62.5 would otherwise be marked invalid. *@
 			<input class="numbox-input @(IsOwn ? null : "numbox-inherited")"
-				   type="number"
-				   step="any"
-				   min="@Invariant(Min)"
-				   max="@(Max is { } ceiling ? Invariant(ceiling) : null)"
-				   value="@(_entered ?? Invariant(Value))"
+				   type="text"
+				   inputmode="@InputMode"
+				   autocomplete="off"
 				   aria-label="@Label"
 				   aria-invalid="@(_refusal is null ? null : "true")"
 				   title="@Words["TypeAValue", Label]"
-				   @onchange="OnEntered" />
+				   data-was="@Typed(Shown)"
+				   @bind:get="@(_entered ?? Typed(Shown))"
+				   @bind:set="OnEntered" />
 
 			@if (Unit is { Length: > 0 } unit)
 			{
 				<span class="unit">@unit</span>
 			}
 		</span>
-
-		@* Rendered even when empty, so the live region exists before the first refusal arrives. *@
-		<span class="numbox-refusal" role="status">@_refusal</span>
-	</span>
-}
-else
-{
-	<span class="stepper">
-		<button type="button"
-				class="stepper-step"
-				aria-label="@Words["Less", Label]"
-				title="@Words["Less", Label]"
-				disabled="@(Value <= Min)"
-				@onclick="Down">&minus;</button>
-
-		@if (_typing)
-		{
-			@* Not @bind, which writes on every keystroke: onchange fires on Enter and blur, when a typed number is meant. *@
-			<input class="stepper-input"
-				   type="number"
-				   step="@Invariant(Step)"
-				   min="@Invariant(Min)"
-				   max="@(Max is { } max ? Invariant(max) : null)"
-				   value="@Invariant(Value)"
-				   aria-label="@Label"
-				   @onchange="OnTyped"
-				   @onblur="StopTyping" />
-		}
-		else
-		{
+	}
+	else
+	{
+		<span class="stepper">
+			@* aria-disabled, not disabled, which takes the focus from the press that reached the bound. *@
 			<button type="button"
-					class="stepper-value @(IsOwn ? null : "stepper-inherited")"
-					title="@Words["PressToType", Label]"
-					@onclick="StartTyping">@Text</button>
-		}
+					class="stepper-step"
+					aria-label="@Words["Less", Label]"
+					title="@Words["Less", Label]"
+					aria-disabled="@(Shown <= Min ? "true" : null)"
+					@onclick="Down">&minus;</button>
 
-		<button type="button"
-				class="stepper-step"
-				aria-label="@Words["More", Label]"
-				title="@Words["More", Label]"
-				disabled="@(Max is { } ceiling && Value >= ceiling)"
-				@onclick="Up">+</button>
-	</span>
-}
+			@if (_typing)
+			{
+				<input class="stepper-input"
+					   type="text"
+					   inputmode="@InputMode"
+					   autocomplete="off"
+					   aria-label="@Label"
+					   data-was="@Typed(Shown)"
+					   data-closes
+					   value="@Typed(Shown)"
+					   @ref="_field"
+					   @onchange="OnTyped"
+					   @onblur="StopTyping" />
+			}
+			else
+			{
+				<button type="button"
+						class="stepper-value @(IsOwn ? null : "stepper-inherited")"
+						title="@Words["PressToType", Label]"
+						@ref="_number"
+						@onclick="StartTyping"><span aria-live="polite">@ShownText</span></button>
+			}
+
+			<button type="button"
+					class="stepper-step"
+					aria-label="@Words["More", Label]"
+					title="@Words["More", Label]"
+					aria-disabled="@(Max is { } ceiling && Shown >= ceiling ? "true" : null)"
+					@onclick="Up">+</button>
+		</span>
+	}
+
+	@* Rendered even when empty, so the live region exists before the first refusal arrives. *@
+	<span class="number-refusal" role="status">@_refusal</span>
+</span>
 
 @code {
 	[Parameter, EditorRequired]
@@ -80,7 +86,7 @@ else
 	[Parameter, EditorRequired]
 	public string Label { get; set; } = "";
 
-	/// <summary>The unit beside the number box, such as <c>lx</c>.</summary>
+	/// <summary>The unit, such as <c>lx</c>: beside the number box, and behind a number the page is still handling.</summary>
 	[Parameter]
 	public string? Unit { get; set; }
 
@@ -99,10 +105,16 @@ else
 	[Parameter]
 	public bool IsOwn { get; set; }
 
+	/// <summary>Raised at once for each change, also while the page is still handling the one before.</summary>
 	[Parameter]
 	public EventCallback<double> ValueChanged { get; set; }
 
+	private readonly HeldNumber _held = new();
+	private ElementReference _field;
+	private ElementReference _number;
 	private bool _typing;
+	private bool _fieldOpened;
+	private bool _fieldAnswered;
 
 	/// <summary>What was typed and refused, left on screen so it can be corrected without being typed again.</summary>
 	private string? _entered;
@@ -112,61 +124,115 @@ else
 	/// <summary>The written value this box last settled on, so a change from elsewhere can be recognised.</summary>
 	private string? _settled;
 
+	private double Shown => _held.Shown(Value);
+
+	// The caller has written the page's number, and no other.
+	private string ShownText => Shown.Equals(Value) ? Text : Written(Shown);
+
+	// A phone's number keys have no minus.
+	private string InputMode => Min < 0 ? "text" : "decimal";
+
 	// A value arriving from elsewhere clears a refusal about a number nobody is looking at.
 	protected override void OnParametersSet()
 	{
-		if (string.Equals(_settled, Invariant(Value), StringComparison.Ordinal))
+		if (string.Equals(_settled, Typed(Value), StringComparison.Ordinal))
 			return;
 
-		_settled = Invariant(Value);
+		_settled = Typed(Value);
+		Forget();
+	}
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		bool opened = _fieldOpened && _typing;
+		bool answered = _fieldAnswered && !_typing;
+		_fieldOpened = _fieldAnswered = false;
+
+		try
+		{
+			if (opened)
+				await _field.FocusAsync();
+			else if (answered)
+				await Js.InvokeVoidAsync("adaptiveField.giveBack", _number);
+		}
+		catch (Exception e) when (JsFault.IsSurvivable(e))
+		{
+			Logger.LogDebug(e, "The focus could not be moved.");
+		}
+	}
+
+	/// <summary>Snaps to the step's grid, not adding: a hand-typed 7 with a step of 5 goes to 10, not 12.</summary>
+	private Task Down() => Move(Math.Ceiling(Round(Shown / Step) - 1) * Step);
+
+	private Task Up() => Move(Math.Floor(Round(Shown / Step) + 1) * Step);
+
+	private Task Move(double next)
+	{
+		Forget();
+
+		double bounded = Math.Clamp(next, Min, Max ?? double.MaxValue);
+
+		return bounded.Equals(Shown) ? Task.CompletedTask : Report(bounded);
+	}
+
+	private Task Report(double number) => _held.Ask(number, () => ValueChanged.InvokeAsync(number));
+
+	private void Forget()
+	{
 		_entered = null;
 		_refusal = null;
 	}
 
-	/// <summary>Snaps to the step's grid, not adding: a hand-typed 7 with a step of 5 goes to 10, not 12.</summary>
-	private Task Down() => Move(Math.Ceiling(Round(Value / Step) - 1) * Step);
-
-	private Task Up() => Move(Math.Floor(Round(Value / Step) + 1) * Step);
-
-	private Task Move(double next) => ValueChanged.InvokeAsync(Bounded(next));
-
-	private void StartTyping() => _typing = true;
+	private void StartTyping()
+	{
+		Forget();
+		_typing = _fieldOpened = true;
+	}
 
 	private void StopTyping() => _typing = false;
 
 	private Task OnTyped(ChangeEventArgs args)
 	{
-		_typing = false;
+		string typed = (args.Value as string)?.Trim() ?? "";
 
-		// An empty or unparseable box is not an instruction to change anything: selecting the text and tabbing
-		// away must not write a zero into a timeout.
-		if (args.Value is not string typed
-			|| !double.TryParse(typed, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
+		_typing = false;
+		_fieldAnswered = true;
+
+		// The number as it stood is no change, also where it was written with fewer decimals than it has.
+		if (string.Equals(typed, Typed(Shown), StringComparison.Ordinal))
+			return Task.CompletedTask;
+
+		TypedNumber entry = NumberEntry.Read(typed, Min, Max);
+
+		if (entry.Refusal is NumberRefusal.Nothing or NumberRefusal.NotANumber)
 		{
+			_refusal = Worded(typed, entry);
+
 			return Task.CompletedTask;
 		}
 
-		return Move(parsed);
+		return Move(entry.Number);
 	}
 
 	// The box refuses and does not clamp; the arrows may clamp, because a press means only "one more".
-	private Task OnEntered(ChangeEventArgs args)
+	private Task OnEntered(string? typed)
 	{
-		string raw = args.Value as string ?? string.Empty;
+		string raw = typed?.Trim() ?? "";
+
+		Forget();
+
+		if (string.Equals(raw, Typed(Shown), StringComparison.Ordinal))
+			return Task.CompletedTask;
+
 		TypedNumber entry = NumberEntry.Read(raw, Min, Max);
 
-		if (entry.Value is not { } value)
-		{
-			_entered = raw;
-			_refusal = Worded(raw.Trim(), entry);
+		if (entry.Value is { } value)
+			return Report(value);
 
-			return Task.CompletedTask;
-		}
+		_entered = raw;
+		_refusal = Worded(raw, entry);
 
-		_entered = null;
-		_refusal = null;
-
-		return ValueChanged.InvokeAsync(value);
+		return Task.CompletedTask;
 	}
 
 	private string? Worded(string typed, TypedNumber entry) => entry.Refusal switch
@@ -183,14 +249,12 @@ else
 	{
 		string number = value.ToString("0.##", CultureInfo.CurrentCulture);
 
-		return Unit is not { Length: > 0 } unit ? number : unit == "°" ? number + unit : $"{number} {unit}";
+		return Unit?.Trim() is not { Length: > 0 } unit ? number : unit == "°" ? number + unit : $"{number} {unit}";
 	}
 
-	private double Bounded(double value) => Math.Clamp(value, Min, Max ?? double.MaxValue);
+	/// <summary>The number as it stands in a field, which <see cref="NumberEntry"/> reads in the person's own way.</summary>
+	private static string Typed(double value) => value.ToString("0.####", CultureInfo.CurrentCulture);
 
 	/// <summary>Rounds away the binary drift a chain of 0.1 steps accumulates.</summary>
 	private static double Round(double value) => Math.Round(value, 6);
-
-	// For the browser: under nb-NO a bare double renders 62,5, which no number field reads.
-	private static string Invariant(double value) => InvariantNumber.Format(value, 4);
 }

@@ -1,1 +1,112 @@
 /* Stepper, slider, text field and drop-down, served at _content/Adaptive.Controls/values.css after adaptive.css. */
+
+/* A width of its own in a row, or the rail grows and shrinks with the readout while it is dragged. */
+.row-ctl > .psl {
+	flex: 0 1 auto;
+	width: 30rem;
+	max-width: 100%;
+}
+
+/* The slider's two small buttons. Hidden and not removed while the slider lacks the focus: taking room on the press
+   that starts a drag would move the rail away from under the finger. */
+.psl-fine {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin-left: auto;
+	visibility: hidden;
+}
+
+.psl-line:focus-within .psl-fine {
+	visibility: visible;
+}
+
+.psl-fine-step {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	color: var(--accent);
+	font-weight: 700;
+	line-height: 1;
+}
+
+.psl-fine-step[aria-disabled="true"] {
+	color: var(--ink-2);
+	opacity: 0.5;
+	cursor: default;
+}
+
+.psl-fine-text {
+	font-family: var(--font-num);
+	font-size: var(--t-xs);
+	font-variant-numeric: tabular-nums;
+	color: var(--ink-2);
+	white-space: nowrap;
+}
+
+/* ---- the text field and the drop-down ---- */
+
+.entry {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: flex-start;
+	width: 22rem;
+	max-width: 100%;
+	min-width: 0;
+}
+
+.entry > .entry-text, .entry > .entry-list {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	min-height: 32px;
+}
+
+.entry > .entry-list {
+	width: auto;
+	max-width: 100%;
+}
+
+.entry > [aria-invalid="true"] {
+	border-color: var(--bad);
+}
+
+.entry > :disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+/* Still in focus while a change is on its way, and nothing else can be picked. */
+.entry > .entry-list[aria-disabled="true"] {
+	pointer-events: none;
+}
+
+.entry-list > option:disabled {
+	color: var(--ink-2);
+	opacity: 0.7;
+	cursor: default;
+}
+
+.entry > .send-note:not(:empty) {
+	margin-top: 0.25rem;
+}
+
+@media (max-width: 720px) {
+	.stepper-step, .psl-fine-step {
+		width: 44px;
+		height: 44px;
+	}
+
+	.stepper-value, .stepper-input[type="text"], .psl-range {
+		height: 44px;
+	}
+
+	.numbox-input[type="text"], .entry > .entry-text, .entry > .entry-list {
+		min-height: 44px;
+	}
+
+	/* Below this size a phone zooms the page when the field takes the focus. */
+	.stepper-input[type="text"], .numbox-input[type="text"], .entry > .entry-text {
+		font-size: 16px;
+	}
+}

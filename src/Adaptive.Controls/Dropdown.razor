@@ -1,0 +1,102 @@
+@namespace Adaptive.Controls
+@inject IStringLocalizer<ControlsStrings> Words
+@inject ILogger<Dropdown> Logger
+@* The browser's own list, which brings its own keys and a phone's own picker. *@
+
+<span class="entry">
+	<select class="entry-list"
+			aria-label="@Label"
+			aria-invalid="@(_sending.Error is null ? null : "true")"
+			aria-disabled="@(_sending.IsRunning ? "true" : null)"
+			aria-describedby="@(IsLocked ? _whyId : null)"
+			disabled="@IsLocked"
+			@bind:get="Chosen"
+			@bind:set="OnPicked">
+		@if (NoneText is { Length: > 0 } none)
+		{
+			<option value="">@none</option>
+		}
+		else if (Value is not { Length: > 0 })
+		{
+			@* Without it the browser shows the first choice as chosen. *@
+			<option value="" disabled>@Words["NoneChosen"]</option>
+		}
+
+		@foreach (Choice option in Options)
+		{
+			<option @key="option.Id" value="@option.Id" disabled="@(option.Why is { Length: > 0 })">@Written(option)</option>
+		}
+
+		@if (Value is { Length: > 0 } gone && Options.All(option => !Same(option.Id, gone)))
+		{
+			<option value="@gone">@Words["NotFoundAnyMore", GoneName ?? gone]</option>
+		}
+	</select>
+	<SendNote Sending="_sending" Why="@Why" Id="@_whyId" />
+</span>
+
+@code {
+	/// <summary>The list's name, announced and not drawn.</summary>
+	[Parameter, EditorRequired]
+	public string Label { get; set; } = "";
+
+	/// <summary>What can be chosen. One with a <see cref="Choice.Why"/> cannot be, and says why behind its text.</summary>
+	[Parameter, EditorRequired]
+	public IReadOnlyList<Choice> Options { get; set; } = [];
+
+	/// <summary>The id of the chosen one, or <c>null</c> where none is.</summary>
+	[Parameter]
+	public string? Value { get; set; }
+
+	/// <summary>Raised with the id picked, or <c>null</c> for the line of <see cref="NoneText"/>.</summary>
+	[Parameter]
+	public EventCallback<string?> ValueChanged { get; set; }
+
+	/// <summary>Sends the id out of the app, in place of <see cref="ValueChanged"/>: <c>null</c> when taken, or the refusal.</summary>
+	[Parameter]
+	public Func<string?, Task<string?>>? Send { get; set; }
+
+	/// <summary>The first line, which chooses nothing; <c>null</c> where something has to be chosen.</summary>
+	[Parameter]
+	public string? NoneText { get; set; }
+
+	/// <summary>What the chosen one was called, where it is no longer among the options.</summary>
+	[Parameter]
+	public string? GoneName { get; set; }
+
+	/// <summary>Why the list is locked, or <c>null</c> where it is not.</summary>
+	[Parameter]
+	public string? Why { get; set; }
+
+	private readonly string _whyId = $"why-{Guid.NewGuid():N}";
+	private Sending<string> _sending = default!;
+
+	private bool IsLocked => Why is { Length: > 0 };
+
+	private string Chosen => _sending.Shown(Value ?? "");
+
+	protected override void OnInitialized() => _sending = new Sending<string>(Words, Logger);
+
+	// A press that is ignored is still drawn again, which puts the browser's own choice back.
+	private Task OnPicked(string? picked) =>
+		IsLocked || _sending.IsRunning || Same(picked ?? "", Value ?? "")
+			? Task.CompletedTask
+			: _sending.Run(picked ?? "", Give);
+
+	private async Task<string?> Give(string picked)
+	{
+		string? id = picked.Length == 0 ? null : picked;
+
+		if (Send is not null)
+			return await Send(id);
+
+		await ValueChanged.InvokeAsync(id);
+
+		return null;
+	}
+
+	private string Written(Choice option) =>
+		option.Why is { Length: > 0 } why && !Same(option.Id, Chosen) ? $"{option.Text}: {why}" : option.Text;
+
+	private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.Ordinal);
+}
