@@ -5,6 +5,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\Adaptive.Languages\Adaptive.Languages.csproj" />
 		<ProjectReference Include="..\Adaptive.HomeAssistant\Adaptive.HomeAssistant.csproj" />
 		<ProjectReference Include="..\Adaptive.Hosting\Adaptive.Hosting.csproj" />
 		<ProjectReference Include="..\Adaptive.Controls\Adaptive.Controls.csproj" />

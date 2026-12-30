@@ -9,6 +9,7 @@
 		<ProjectReference Include="..\Adaptive.Storage\Adaptive.Storage.csproj" />
 		<ProjectReference Include="..\Adaptive.Logging\Adaptive.Logging.csproj" />
 		<ProjectReference Include="..\Adaptive.HomeAssistant\Adaptive.HomeAssistant.csproj" />
+		<ProjectReference Include="..\Adaptive.Notices\Adaptive.Notices.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

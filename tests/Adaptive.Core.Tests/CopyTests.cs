@@ -16,6 +16,7 @@ public sealed class CopyTests : IDisposable
 	{
 		Put("LICENSE", "licence\n");
 		Put("src/Directory.Build.props", "<Project />\n");
+		Put("src/AdaptiveApp.targets", "<Project />\n");
 		Put("packaging/check-the-build-context.sh", "true\n");
 		Put("src/One/One.csproj", """<Project><ItemGroup><ProjectReference Include="..\Two\Two.csproj" /></ItemGroup></Project>""");
 		Put("src/One/One.cs", "// one\n");
@@ -45,6 +46,7 @@ public sealed class CopyTests : IDisposable
 		Assert.Equal(["One", "Two"], result.Projects);
 		Assert.Equal("// one\n", File.ReadAllText(Path.Combine(Copy, "One", "One.cs")));
 		Assert.True(File.Exists(Path.Combine(Copy, "LICENSE")));
+		Assert.True(File.Exists(Path.Combine(Copy, "AdaptiveApp.targets")));
 		Assert.False(Directory.Exists(Path.Combine(Copy, "Three")));
 		Assert.Empty(CoreCopy.Check(Copy));
 	}

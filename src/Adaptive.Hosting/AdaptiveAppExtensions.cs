@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Reactive.Concurrency;
 using System.Text.Json;
 
+using Adaptive.Notices;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Localization;
@@ -10,7 +12,7 @@ namespace Adaptive.Hosting;
 
 public static class AdaptiveAppExtensions
 {
-	/// <summary>Everything an app needs before its own services: port, sign-in, log, notes, languages and the connection.</summary>
+	/// <summary>Everything an app needs before its own services: port, sign-in, log, notes, languages, the connection and the notices.</summary>
 	/// <returns>The household's zone, which every wall time the app shows is read in.</returns>
 	public static TimeZoneInfo AddAdaptiveApp(
 		this WebApplicationBuilder builder,
@@ -49,7 +51,7 @@ public static class AdaptiveAppExtensions
 		services.AddSingleton(household);
 		services.AddSingleton(new WayIn(port));
 		services.AddSingleton<ILogLevelControl, SerilogLevelControl>();
-		services.AddHomeAssistantConnection(connection);
+		services.AddHomeAssistantConnection(ListeningForPhones(connection));
 
 		services.AddSingleton(provider => new StateStoreRegistry(
 			app.DocumentPath,
@@ -76,6 +78,7 @@ public static class AdaptiveAppExtensions
 		services.AddAuthorization();
 		services.AddCascadingAuthenticationState();
 
+		services.AddAdaptiveNotices(app.NotificationPrefix, [.. app.Languages.Select(CultureInfo.GetCultureInfo)]);
 		services.AddAdaptivePages(app);
 
 		return household;
@@ -90,6 +93,7 @@ public static class AdaptiveAppExtensions
 		CultureInfo[] languages = [.. app.Languages.Select(CultureInfo.GetCultureInfo)];
 
 		services.AddLocalization();
+		services.AddSingleton<TimeWords>();
 		services.Configure<RequestLocalizationOptions>(options =>
 		{
 			options.DefaultRequestCulture = new RequestCulture(languages[0]);
@@ -111,7 +115,13 @@ public static class AdaptiveAppExtensions
 	{
 		ArgumentNullException.ThrowIfNull(app);
 
-		// First, so a request from anywhere but Home Assistant is answered before anything reads it.
+		// Opens its file now, so the start report that follows names it.
+		app.Services.GetService<StandingFaults>();
+
+		// Before everything that writes a frame header: the last to be registered for a response is the first to run.
+		app.UseFrameEmbedding(app.Services.GetRequiredService<AdaptiveAppSettings>().FramedBy);
+
+		// Ahead of all that answers, so a request from anywhere but Home Assistant is answered before anything reads it.
 		app.UseOnlyTheIngress(app.Services.GetRequiredService<WayIn>());
 		app.UseRequestLocalization();
 
@@ -124,6 +134,18 @@ public static class AdaptiveAppExtensions
 
 		return app;
 	}
+
+	// Pressed buttons come as events of the connection, so each new one has to be listened to.
+	private static HomeAssistantConnectionOptions ListeningForPhones(HomeAssistantConnectionOptions app) => new()
+	{
+		Watches = app.Watches,
+		HouseRead = (services, house) =>
+		{
+			services.GetRequiredService<PhoneNotices>().ListenTo(house);
+			app.HouseRead?.Invoke(services, house);
+		},
+		HouseGone = app.HouseGone
+	};
 
 	// The ingress reaches the app from another container, so only there does it listen beyond this machine.
 	private static int Listen(WebApplicationBuilder builder, int ingressPort)

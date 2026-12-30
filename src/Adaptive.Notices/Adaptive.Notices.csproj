@@ -1,3 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+	<ItemGroup>
+		<ProjectReference Include="..\Adaptive.Languages\Adaptive.Languages.csproj" />
+		<ProjectReference Include="..\Adaptive.Storage\Adaptive.Storage.csproj" />
+		<ProjectReference Include="..\Adaptive.HomeAssistant\Adaptive.HomeAssistant.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Adaptive.Core.Tests" />
+	</ItemGroup>
+
 </Project>

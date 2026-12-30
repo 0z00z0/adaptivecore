@@ -26,6 +26,7 @@ public static class CoreCopy
 	private static readonly (string From, string To)[] Always =
 	[
 		("src/Directory.Build.props", "Directory.Build.props"),
+		("src/AdaptiveApp.targets", "AdaptiveApp.targets"),
 		("packaging/check-the-build-context.sh", "check-the-build-context.sh"),
 		("LICENSE", "LICENSE")
 	];

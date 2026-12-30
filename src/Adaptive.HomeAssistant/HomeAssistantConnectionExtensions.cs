@@ -1,4 +1,5 @@
 using System.Reactive.Concurrency;
+using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -63,7 +64,14 @@ public static class HomeAssistantConnectionExtensions
 		});
 
 		services.AddSingleton(provider => new TheHouseAsItIs(entityId => options.Watches(provider, entityId)));
-		services.AddSingleton<WhatIsHidden>();
+		services.AddSingleton(provider => new HouseRegistry(
+			(command, token) => AnswerAsync(provider.GetRequiredService<CoreConnection>(), command, token),
+			provider.GetRequiredService<CoreConnection>().Changed,
+			provider.GetRequiredService<TimeProvider>(),
+			provider.GetRequiredService<ILogger<HouseRegistry>>()));
+		services.AddSingleton(provider => new HomeAssistantFacts(
+			(command, token) => AnswerAsync(provider.GetRequiredService<CoreConnection>(), command, token),
+			provider.GetRequiredService<TimeProvider>()));
 		services.AddSingleton<CoreApi>();
 		services.AddSingleton<Logbook>();
 		services.AddSingleton<OwnCommands>();
@@ -80,7 +88,8 @@ public static class HomeAssistantConnectionExtensions
 			new StartsTheEntityModel(
 				provider.GetRequiredService<CoreConnection>(),
 				provider.GetRequiredService<TheHouseAsItIs>(),
-				provider.GetRequiredService<WhatIsHidden>(),
+				provider.GetRequiredService<HouseRegistry>(),
+				provider.GetRequiredService<HomeAssistantFacts>(),
 				provider.GetRequiredService<IServiceScopeFactory>(),
 				provider.GetRequiredService<ILogger<StartsTheEntityModel>>(),
 				() =>
@@ -101,5 +110,20 @@ public static class HomeAssistantConnectionExtensions
 				}));
 
 		return services;
+	}
+
+	private static async Task<JsonElement?> AnswerAsync(CoreConnection core, string command, CancellationToken token)
+	{
+		try
+		{
+			ReplyFromTheCore reply = await core.AskAsync(command, token).ConfigureAwait(false);
+
+			return reply.Succeeded ? reply.Result : null;
+		}
+		catch (OperationCanceledException) when (!token.IsCancellationRequested)
+		{
+			// The client cancels what it is sending when the connection closes.
+			return null;
+		}
 	}
 }

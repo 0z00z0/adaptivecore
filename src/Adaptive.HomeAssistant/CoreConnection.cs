@@ -95,7 +95,7 @@ public sealed class CoreConnection : BackgroundService
 		_logger = logger ?? throw new ArgumentNullException(nameof(logger));
 	}
 
-	/// <summary>Raised when an entity the app watches has changed, and when a fresh connection has read the house.</summary>
+	/// <summary>Raised when an entity the app watches or a registry has changed, and when a fresh connection has read the house.</summary>
 	public event Action? SomethingChanged;
 
 	/// <summary>Whether a message sent now would reach Home Assistant.</summary>
@@ -114,7 +114,7 @@ public sealed class CoreConnection : BackgroundService
 	/// <summary>Every entity the app watches, as the entity model's cache holds it.</summary>
 	public IReadOnlyList<EntityState> House => _house.Reads();
 
-	/// <summary>Says an entity the app watches has changed. The entity model's change stream calls this.</summary>
+	/// <summary>Says the house has changed. The entity model's change stream and the registries call this.</summary>
 	public void Changed() => SomethingChanged?.Invoke();
 
 	/// <summary>
@@ -266,9 +266,10 @@ public sealed class CoreConnection : BackgroundService
 	// The entity model reads the house and watches it. What is live here is only whether a message can go out.
 	private void StartUsing(IHomeAssistantConnection connection)
 	{
-		_live = connection;
-
+		// Counted first, so whoever sees the connection live sees its number.
 		Interlocked.Increment(ref _opened);
+
+		_live = connection;
 
 		_logger.LogInformation("The connection to Home Assistant is open.");
 

@@ -1,0 +1,13 @@
+<Project>
+
+	<!-- Imported by an app's own project. The image is built with no .git, so no commit reaches the version and two
+	     builds of one version would share the stylesheet's address. The build time stands in. -->
+	<Target Name="StampABuildWithoutACommit" AfterTargets="AddSourceRevisionToInformationalVersion"
+			Condition="!$(InformationalVersion.Contains('+'))">
+		<PropertyGroup>
+			<!-- Twelve characters, which is all of the mark AppVersion keeps. -->
+			<InformationalVersion>$(InformationalVersion)+$([System.DateTime]::UtcNow.ToString('yyMMddHHmmss'))</InformationalVersion>
+		</PropertyGroup>
+	</Target>
+
+</Project>

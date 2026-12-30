@@ -10,20 +10,5 @@ public sealed class ReaderCulture
 	private readonly CultureInfo _shown = CultureInfo.CurrentUICulture;
 
 	/// <summary>Runs <paramref name="draw"/>, usually <c>StateHasChanged</c>, in the reader's language.</summary>
-	public void Run(Action draw)
-	{
-		ArgumentNullException.ThrowIfNull(draw);
-
-		CultureInfo culture = CultureInfo.CurrentCulture, shown = CultureInfo.CurrentUICulture;
-
-		try
-		{
-			(CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (_culture, _shown);
-			draw();
-		}
-		finally
-		{
-			(CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, shown);
-		}
-	}
+	public void Run(Action draw) => InLanguage.Run(_culture, _shown, draw);
 }

@@ -4,19 +4,40 @@ This guide is complete for adoption: reading the source is not needed, and a mis
 
 One connection through the Supervisor, on `SUPERVISOR_TOKEN`; no user and no long-lived token, except in a run on a development machine. It is retried every five seconds for ever.
 
-- `TheHouseAsItIs`: `Context` (`IHaContext`) and `Registry` (`IHaRegistry`), both `null` while there is no connection; `StateOf`, `About` (area, labels, device, hidden, integration), `EntityIdsInDomain`, `Reads` (everything watched).
+- `TheHouseAsItIs`: `Context` (`IHaContext`) and `Registry` (`RegistrySnapshot`), both `null` while there is no connection; `StateOf`, `About` (area, labels, device, hidden, integration, unique id), `Sun(zone)`, `EntityIdsInDomain`, `Reads` (everything watched).
 - Read the house through `TheHouseAsItIs`, and ask again each time. An injected `IHaContext` does not say whether the house has been read.
-- `CoreConnection`: `SomethingChanged` is raised on a background thread for each change to a watched entity and once the house is read; `IsOpen` says whether the house can be read; `AskAsync(command)` and `SendAsync(message)` send any websocket message.
+- `CoreConnection`: `SomethingChanged` is raised on a background thread for each change to a watched entity, after a change to the registries, and once the house is read; `IsOpen` says whether the house can be read; `AskAsync(command)` and `SendAsync(message)` send any websocket message.
 - `CoreApi.CallAsync(domain, action, entityId, fields, token)` calls an action and never throws: `Called`, `UnknownAction`, `Refused`, `Failed`. `CallSayingWhyAsync` adds Home Assistant's reason. A call made while the connection is down is lost, not queued.
 - `HomeAssistantLink`: `Wait` is `None`, `Unreachable` or `Starting`; `Changed` is raised on a background thread, so a page redraws as in [languages.md](languages.md).
 - `Watches` is asked for every entity in the house: read from something already in memory.
 - `HouseRead` runs once per connection, before `HomeAssistantLink` says the house is there; `HouseGone` runs when it goes.
 
-Helpers in `Adaptive.HomeAssistant`, on the two above: labels (`KnownLabels`, `LabelsOf`, `HasLabel`, `AreaHasLabel`, `LabelMatch`), areas and devices (`EntityIdsInArea`, `EntityIdsInAreaByDomain`, `FloorOf`, `DeviceOf`, `EntityIdsOnDevice`), states (`IsOn`, `StateAsDouble`, `AsUsableState`, `IsAvailable`, `AttrDouble`, `AttrString`), switching (`TurnOn`, `TurnOff`), changes (`WhenTurnsOn`, `WhenTurnsOff`). A plug's power sensor is found by its device: `DeviceOf` the plug, `EntityIdsOnDevice`, then the sensor whose `device_class` attribute is `power`.
+Helpers on `Context` and on a state: states (`IsOn`, `StateAsDouble`, `AsUsableState`, `IsAvailable`, `AttrDouble`, `AttrString`), switching (`TurnOn`, `TurnOff`), changes (`WhenTurnsOn`, `WhenTurnsOff`).
 
-A `unique_id` has no helper: `About` and `Registry` do not carry it. `await core.AskAsync("config/entity_registry/list", token)` answers every entity in `Result`, a JSON array whose items have `entity_id`, `unique_id` and `platform`. A `unique_id` is unique only together with its `platform` and the entity's domain. Read it once per connection, not per page.
+## Rooms, devices and labels
 
-Notifications: `context.NotifyPersistent(title, message, id)` raises one inside Home Assistant, and the same id replaces it. For the Companion app the library offers nothing, neither notifications, questions nor their answers: the app calls the `notify` action itself through `CoreApi`, and reads an answer from `Context.Events`.
+`house.Registry` is one reading of Home Assistant's registries, and never changes. Ask `TheHouseAsItIs` for it each time instead of keeping it.
+
+- Rows: `Entities`, `Devices`, `Areas`, `Floors`, `KnownLabels()`, `AreaIds()`; one by id: `Entity(id)`, `Device(id)`, `AreaExists(id)`.
+- Rooms: `AreaNameOf`, `EntityIdsInArea`, `EntityIdsInAreaByDomain`, `FloorOf`, `LabelsOfArea`, `AreaHasLabel`. Entities: `LabelsOf`, `HasLabel`, `DeviceOf`, `About`. Devices: `EntityIdsOnDevice`. Labels compared: `LabelMatch`.
+- An entity's room is its own, else its device's. Disabled entities are left out; hidden ones are there, with `Hidden` set. An entity without a unique id is in no registry, so it has no room, device or label.
+- **`AreaNameOf` is the one source of a room's name**: the name in Home Assistant, else the id. An app has no way to put in its own. While the house is not read, `house.Registry?.AreaNameOf(id) ?? id` gives the id.
+- A device's name is the one a person gave it, else the given one, else the id.
+- A `UniqueId` is unique only together with its `Platform` and the entity's domain.
+- A plug's power sensor is found by its device: `DeviceOf` the plug, `EntityIdsOnDevice`, then the sensor whose `device_class` attribute is `power`.
+
+They are read on every new connection, and the house does not count as read before that has succeeded. After a change in Home Assistant they are read again once the changes have paused for 2 seconds, at most every 30 seconds. `CoreConnection.SomethingChanged` is raised when something differs. A failed reading keeps the last picture, is logged once per outage and is tried again after 30 seconds.
+
+`HouseRegistry.ReadNowAsync(token)`, a singleton, reads at once for an app's button and answers whether it succeeded. It re-reads neither the states, which are always current, nor the app's settings. The app refuses the button while a page has unsaved changes.
+
+**Do not inject `IHaRegistry`**, NetDaemon's own: after its first change it can lag by up to five minutes.
+
+## Sun, language and last start
+
+- `house.Sun(zone)` with the household's `TimeZoneInfo`, a singleton from `AddAdaptiveApp`: `NextRising` and `NextSetting` as moments in that zone, `RisesAt` and `SetsAt` as wall times. `null` where the house has no `sun.sun`. They are the next ones: after sunrise, `NextRising` is tomorrow's.
+- `HomeAssistantFacts`, a singleton. `Language` is the house's language as Home Assistant writes it (`nb`, `en-GB`), read per connection and after a change, `null` until read. It is not matched to the app's languages.
+- `HomeAssistantFacts.LastStarted` is when Home Assistant last started, to within seconds; `null` until read on the present connection. It is the earliest update of any entity, so without a restart it can still move forward from one connection to the next.
+- What fails is tried again every 30 seconds, and does not hold the house back. Neither raises an event.
 
 - **A label is stored and matched by id**, never by name. `IsOff` is not the opposite of `IsOn`: both are false for an unavailable entity.
 

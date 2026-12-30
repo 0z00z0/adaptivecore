@@ -19,9 +19,11 @@ dotnet run --project tools/Adaptive.Copy -- check <app>/addon/src/AdaptiveCore
 - `check` ends with 1 and names every file changed, missing or added. Run it before each release. Only a project's own `bin` and `obj` are ignored.
 - A copy that has been changed is never replaced: move the change to this repository, or restore the copy with git.
 - To update, run `copy` again with the new commit. Files that no longer exist are removed.
+- The copy also holds `AdaptiveApp.targets`, which the app's project imports ([packaging.md](packaging.md)): `<Import Project="..\AdaptiveCore\AdaptiveApp.targets" />`.
+- A `Dockerfile` restores with one `COPY` line per copied project the app references, directly or through another: `Adaptive.Hosting` brings Languages, Storage, Logging, HomeAssistant and Notices.
 - The copy brings its own `Directory.Build.props` (framework, package versions) and `.gitattributes`, so the app's own do not reach it.
 - Reference the projects from the app: `<ProjectReference Include="..\AdaptiveCore\Adaptive.Hosting\Adaptive.Hosting.csproj" />`.
-- The app targets `net11.0`. A package the app also references directly (`NetDaemon.*`, `Serilog.AspNetCore`, `Microsoft.AspNetCore.App.Internal.Assets`) has the number in the copy's `Directory.Build.props`.
+- The app's project is `<Project Sdk="Microsoft.NET.Sdk.Web">` and targets `net11.0`. A package the app also references directly (`NetDaemon.*`, `Serilog.AspNetCore`, `Microsoft.AspNetCore.App.Internal.Assets`) has the number in the copy's `Directory.Build.props`.
 
 ## Sub-libraries
 
@@ -29,12 +31,12 @@ One project each, in the namespace of its own name. A project brings the project
 
 | Project | Holds | References | Guide |
 |---|---|---|---|
-| `Adaptive.Languages` | browser language, number formats, name comparison | | [languages](languages.md) |
+| `Adaptive.Languages` | browser language, number formats, name comparison, time in words, names in a row, wall time | | [languages](languages.md) |
 | `Adaptive.Storage` | settings document, notes | | [storage](storage.md) |
 | `Adaptive.Logging` | log, command log | | [logging](logging.md) |
-| `Adaptive.HomeAssistant` | connection, entity model, actions, history | | [homeassistant](homeassistant.md) |
-| `Adaptive.Notices` | nothing yet | | |
-| `Adaptive.Hosting` | sign-in, the app's start | Languages, Storage, Logging, HomeAssistant | [hosting](hosting.md) and below |
+| `Adaptive.HomeAssistant` | connection, entity model, rooms and devices, sun, house language, actions, history | | [homeassistant](homeassistant.md) |
+| `Adaptive.Notices` | notices in Home Assistant and on a phone, faults told once | Languages, Storage, HomeAssistant | [notices](notices.md) |
+| `Adaptive.Hosting` | sign-in, the app's start | Languages, Storage, Logging, HomeAssistant, Notices | [hosting](hosting.md) and below |
 | `Adaptive.TestHost` | pages without Home Assistant | HomeAssistant, Hosting | [testhost](testhost.md) |
 | `Adaptive.Controls` | controls, pickers, themes | Languages | [controls](controls.md) |
 | `Adaptive.Pages` | frame, menu, what the pickers offer | Languages, HomeAssistant, Hosting, Controls | [pages](pages.md) |
@@ -68,8 +70,9 @@ TimeZoneInfo household = builder.AddAdaptiveApp(
 // The app's own services here.
 
 WebApplication app = builder.Build();
-app.Services.GetRequiredService<StateStoreRegistry>().ReportRestored();
 app.UseAdaptiveApp();
+// Every state store the app opens is resolved before this.
+app.Services.GetRequiredService<StateStoreRegistry>().ReportRestored();
 app.MapRazorComponents<ExampleRoot>().AddInteractiveServerRenderMode();
 app.Run();
 ```
@@ -84,15 +87,30 @@ app.Run();
 | `KeyRingPath` | `/data/keys` | must survive an update, or open pages are logged out |
 | `Languages` | `en-GB`, `nb-NO` | the first is the fallback |
 | `CommandLogIsOn` | off | read before every line |
+| `FramedBy` | none | addresses that may show the pages in a frame ([hosting.md](hosting.md)) |
 | `FeedbackAddress` | none | |
 | `CookieName` | `adaptive-example.antiforgery` | |
 | `KeyRingName` | `adaptive-example` | |
 | `EventType` | `adaptive_example_area` | |
 | `NotificationPrefix` | `adaptive_example_` | |
 
-`FeedbackAddress`, `EventType` and `NotificationPrefix` are held for the app and the pages; nothing here sends an event or a notification of its own accord.
+`FeedbackAddress` and `EventType` are held for the app and the pages, and nothing here sends an event. The id of every notice starts with `NotificationPrefix`.
 
 `AddAdaptiveApp` also registers Blazor Server, `TimeProvider`, `IScheduler` and the household's `TimeZoneInfo`, and makes an unsatisfiable registration fail the start. Settings are passed in code; no configuration section is read.
+
+### There without being registered
+
+All are singletons from `AddAdaptiveApp`; an app adds none.
+
+| Take | For | Default, and what it does not do |
+|---|---|---|
+| `TimeWords` | "5 min ago", "in 3 h", the household's clock | follows the current language; redraws nothing ([languages.md](languages.md)) |
+| `TheHouseAsItIs.Registry` | rooms, floors, devices, labels | `null` until the house is read; follows Home Assistant within about 30 s; keeps no names of the app's ([homeassistant.md](homeassistant.md)) |
+| `TheHouseAsItIs.Sun(household)` | next rising and setting | `null` without `sun.sun`; raises no event |
+| `HomeAssistantFacts` | `Language`, `LastStarted` | `null` until read; a page's language still follows the browser |
+| `HouseNotices`, `PhoneNotices`, `StandingFaults` | notices | in the house's language, else the first of `Languages`; queues nothing and has no words of its own ([notices.md](notices.md)) |
+
+Names in a row need only `IStringLocalizer<LanguagesStrings>`: `localiser.InARow(names)`. `EntityOffers` alone is registered by the app, with `AddAdaptiveOffers()` ([pages.md](pages.md)).
 
 - The names above are in `Adaptive.Hosting`, `Adaptive.HomeAssistant` and `Adaptive.Storage`.
 - **`app.Run()` throws when a background service throws.** The library's own services catch what they can; the app's have to do the same.
@@ -103,6 +121,7 @@ The Supervisor is recognised by its `SUPERVISOR_TOKEN`. With it the app listens 
 
 - The app listens on this machine alone, `localhost` on `IngressPort`. An address in `ASPNETCORE_URLS`, `--urls` or `applicationUrl` in `launchSettings.json` replaces it; of several, only the first one's port is answered. Port 0 is refused.
 - **A wider address does not let others in**: a sender that is not this machine is still answered 403.
+- `DocumentPath` and `KeyRingPath` are pointed at a local folder: `/data` is the box's.
 - `HOME_ASSISTANT_URL`, such as `http://localhost:8123`, and `HOME_ASSISTANT_TOKEN`, a long-lived token made on the profile page in Home Assistant, are environment variables that connect the app straight to Home Assistant. Without the first there is no house. The Supervisor's token goes before both.
 - **The app then acts on the real house.**
 - Nobody is signed in, so only open pages show. The page host shows every page.
@@ -139,6 +158,30 @@ The Supervisor is recognised by its `SUPERVISOR_TOKEN`. With it the app listens 
 
 There is no counterpart to `AreaPicker`: the app keeps its own.
 
+### What each app deletes
+
+| App | Own code | Library instead |
+|---|---|---|
+| Adaptive Lighting | `FrameEmbedding`, `EmbedOrigin` | `FramedBy` |
+| | `WallClock`, `RoomFacts.Ago`, each own `Join` | `WallClock`, `TimeWords`, `InARow` |
+| | `HaCatalog`: rooms, labels, choices, dates, states | `EntityOffers` |
+| | `AreaNaming` room names, `HaAreaRegistry`, `IAreaRegistry` | `AreaNameOf`, the registries' picture |
+| | `OwnUser` | `OwnCommands` |
+| | `HaNotifier`, `INotifier`, `NotifyPersistent`, `AreaSetupMemoryStore` | `HouseNotices`, `StandingFaults` |
+| Adaptive Heating | `TellsAPerson`, its setup fault memory, the told-once flags in `DrivesTheRooms` | `HouseNotices`, `StandingFaults` |
+| | `HaAreaRegistry`, `IAreaRegistry`, use of `WhatIsHidden` | the registries' picture |
+| | `HaCatalog`: rooms, choices, dates, sun | `EntityOffers`, `Sun` |
+| | `AreaNaming` room names | `AreaNameOf` |
+| | `WallClock`, `TheHouseholdClock`, own `Ago`, `In`, `Clock`, `Join` | `WallClock`, `TimeWords`, `InARow` |
+| | `FrameEmbedding`, `EmbedOrigin` | `FramedBy` |
+| | `OwnUser` | `OwnCommands` |
+| | the build mark in `Directory.Build.props` | `AdaptiveApp.targets` |
+| AdaptivePower | sending and button handling in `PhoneNotices`; its questions and answers stay | `PhoneNotices` |
+| | the next wall time in `ChargingRules` | `WallClock.Next` |
+| | registry events, registry reading and `ReadLanguageAsync` in `ChargingService` | the registries' picture, `HomeAssistantFacts` |
+
+`ToLocalTime()` becomes a conversion with the household's `TimeZoneInfo`, such as `moment.TimeIn(household)`.
+
 ### Type names the copied code already has
 
 A name defined in both gives CS0436 where the namespace is the same and CS0104 where a plain use could mean either. Delete the copy's own definition, or name the one meant.
@@ -146,11 +189,11 @@ A name defined in both gives CS0436 where the namespace is the same and CS0104 w
 | Old namespace | Namespace | Types |
 |---|---|---|
 | `Adaptive.Engine` | `Adaptive.Activity` | `ActivityEntry`, `ActivityJournal`, `ActivityRecord`, `ActivityTimeline`, `IActivityJournal` |
-| `Adaptive.Engine` | `Adaptive.HomeAssistant` | `EntityDomain`, `EntityIdExtensions`, `EntityObservableExtensions`, `EntityStateExtensions`, `HaContextExtensions`, `LabelMatch`, `RegistryExtensions`, `RegistryLabel`, `StateChangeExtensions` |
+| `Adaptive.Engine` | `Adaptive.HomeAssistant` | `EntityDomain`, `EntityIdExtensions`, `EntityObservableExtensions`, `EntityStateExtensions`, `HaContextExtensions`, `LabelMatch`, `RegistryLabel`, `StateChangeExtensions` |
 | `Adaptive.Engine` | `Adaptive.Languages` | `NameExtensions` |
 | `Adaptive.Engine` | `Adaptive.Logging` | `CommandContext`, `CommandLog`, `ILogLevelControl`, `NoLogLevelControl` |
 | `Adaptive.Engine` | `Adaptive.Storage` | `AtomicJsonFile`, `JsonNoteFile` |
-| `Adaptive.HomeAssistant` | `Adaptive.HomeAssistant` | `ActionOutcome`, `ChangeOrigin`, `CoreApi`, `CoreConnection`, `HomeAssistantErrors`, `HomeAssistantLink`, `HomeAssistantWait`, `RegistryAnswer`, `ReplyFromTheCore`, `StartsTheEntityModel`, `TheHouseAsItIs`, `TriesEveryFiveSeconds`, `WhatIsHidden` |
+| `Adaptive.HomeAssistant` | `Adaptive.HomeAssistant` | `ActionOutcome`, `ChangeOrigin`, `CoreApi`, `CoreConnection`, `HomeAssistantErrors`, `HomeAssistantLink`, `HomeAssistantWait`, `RegistryAnswer`, `ReplyFromTheCore`, `StartsTheEntityModel`, `TheHouseAsItIs`, `TriesEveryFiveSeconds` |
 | `Adaptive.Hosting` | `Adaptive.Hosting` | `Administrators`, `IngressAuthenticationHandler`, `IngressBasePath`, `IngressIdentity`, `OnlyTheIngress`, `SignedIn`, `WayIn` |
 | `Adaptive.Hosting` | `Adaptive.Logging` | `DurableLogFile`, `IsoTimestampLogging` |
 | `Adaptive.UI` | `Adaptive.Activity` | `ActivityCategory`, `ActivityDay`, `ActivityFilterChip`, `ActivityFilters`, `ActivityPageModel`, `ActivityView`, `ReportRow` |
