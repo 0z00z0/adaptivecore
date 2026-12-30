@@ -13,7 +13,7 @@ This guide is complete for adoption: reading the source is not needed, and a mis
 | `repository.yaml.template` | `repository.yaml` in the root of the public repository |
 | `build.yml.template` | `.github/workflows/build.yml`: builds in Release and runs the check below, no tests |
 
-The `Dockerfile` restores in its own layer, so it holds one `COPY` line per project the app references, those of the copy included. A project left out fails the publish. The `addon/Directory.Build.props` line goes where the app has no such file.
+The `Dockerfile` restores in its own layer, so it holds one `COPY` line per project the app references, those of the copy included. A project left out fails the publish. Delete the `addon/Directory.Build.props` line where the app has no such file.
 
 ## Version
 

@@ -23,7 +23,7 @@ dotnet run --project tools/Adaptive.Copy -- check <app>/addon/src/AdaptiveCore
 - A `Dockerfile` restores with one `COPY` line per copied project the app references, directly or through another: `Adaptive.Hosting` brings Languages, Storage, Logging, HomeAssistant and Notices.
 - The copy brings its own `Directory.Build.props` (framework, package versions) and `.gitattributes`, so the app's own do not reach it.
 - Reference the projects from the app: `<ProjectReference Include="..\AdaptiveCore\Adaptive.Hosting\Adaptive.Hosting.csproj" />`.
-- The app targets `net11.0`. A package the app also references directly (`NetDaemon.*`, `Serilog.AspNetCore`, `Microsoft.AspNetCore.App.Internal.Assets`) has the number in the copy's `Directory.Build.props`.
+- The app's project is `<Project Sdk="Microsoft.NET.Sdk.Web">` and targets `net11.0`. A package the app also references directly (`NetDaemon.*`, `Serilog.AspNetCore`, `Microsoft.AspNetCore.App.Internal.Assets`) has the number in the copy's `Directory.Build.props`.
 
 ## Sub-libraries
 
@@ -121,6 +121,7 @@ The Supervisor is recognised by its `SUPERVISOR_TOKEN`. With it the app listens 
 
 - The app listens on this machine alone, `localhost` on `IngressPort`. An address in `ASPNETCORE_URLS`, `--urls` or `applicationUrl` in `launchSettings.json` replaces it; of several, only the first one's port is answered. Port 0 is refused.
 - **A wider address does not let others in**: a sender that is not this machine is still answered 403.
+- `DocumentPath` and `KeyRingPath` are pointed at a local folder: `/data` is the box's.
 - `HOME_ASSISTANT_URL`, such as `http://localhost:8123`, and `HOME_ASSISTANT_TOKEN`, a long-lived token made on the profile page in Home Assistant, are environment variables that connect the app straight to Home Assistant. Without the first there is no house. The Supervisor's token goes before both.
 - **The app then acts on the real house.**
 - Nobody is signed in, so only open pages show. The page host shows every page.
