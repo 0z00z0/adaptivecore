@@ -111,7 +111,10 @@ public static class AdaptiveAppExtensions
 	{
 		ArgumentNullException.ThrowIfNull(app);
 
-		// First, so a request from anywhere but Home Assistant is answered before anything reads it.
+		// Before everything that writes a frame header: the last to be registered for a response is the first to run.
+		app.UseFrameEmbedding(app.Services.GetRequiredService<AdaptiveAppSettings>().FramedBy);
+
+		// Ahead of all that answers, so a request from anywhere but Home Assistant is answered before anything reads it.
 		app.UseOnlyTheIngress(app.Services.GetRequiredService<WayIn>());
 		app.UseRequestLocalization();
 
