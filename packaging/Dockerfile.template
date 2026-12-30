@@ -7,8 +7,16 @@
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
 WORKDIR /src
 
+# Restored in its own layer, so a changed source file does not fetch the packages again. Every project file the app
+# references has its own line, those of the copy included, and every file they import.
+COPY addon/Directory.Build.props addon/
+COPY addon/src/AdaptiveCore/Directory.Build.props addon/src/AdaptiveCore/AdaptiveApp.targets addon/src/AdaptiveCore/
+COPY addon/src/AdaptiveCore/{{Project}}/{{Project}}.csproj addon/src/AdaptiveCore/{{Project}}/
+COPY addon/src/{{Assembly}}/{{Assembly}}.csproj addon/src/{{Assembly}}/
+RUN dotnet restore addon/src/{{Assembly}}/{{Assembly}}.csproj
+
 COPY addon/ addon/
-RUN dotnet publish addon/src/{{Assembly}}/{{Assembly}}.csproj -c Release -o /app
+RUN dotnet publish addon/src/{{Assembly}}/{{Assembly}}.csproj -c Release --no-restore -o /app
 
 # Framework-dependent: compiling ahead of time is unavailable to a Blazor page.
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine

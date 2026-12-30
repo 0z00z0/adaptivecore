@@ -2,7 +2,8 @@
 
 # Usage: check-the-build-context.sh <app folder> [--publish] [--without <path inside it>]
 # The app folder is the one holding config.yaml and Dockerfile, which is all the Supervisor gives the build.
-# Every Dockerfile COPY source must be committed inside it. --publish replays the build stage without Docker, from
+# Every Dockerfile COPY source must be committed inside it, config.yaml and the published project must carry one
+# version, and nothing that belongs to a development machine may be committed. --publish replays the build stage without Docker, from
 # nuget.org alone; --without drops a path to see it fail.
 
 set -u
@@ -88,11 +89,44 @@ while IFS= read -r line; do
 	esac
 done < "$instructions"
 
+failed=0
 if [ "$missing" -gt 0 ]; then
 	printf '%d COPY source(s) are not inside %s/.\n' "$missing" "$folder" >&2
-	exit 1
+	failed=1
+else
+	printf 'Every COPY source is inside %s/.\n' "$folder"
 fi
-printf 'Every COPY source is inside %s/.\n' "$folder"
+
+# What the Supervisor offers as an update has to be what the app says it is.
+project="$(sed -n 's/^RUN .*dotnet publish[[:space:]]\+\([^[:space:]]*\.csproj\).*/\1/p' "$instructions" | head -n 1)"
+if [ ! -f "$context/config.yaml" ]; then
+	printf 'MISSING config.yaml\n' >&2
+	failed=1
+elif [ -z "$project" ] || [ ! -f "$context/$project" ]; then
+	printf 'No RUN line publishes a project that is committed, so its version cannot be read.\n' >&2
+	failed=1
+else
+	stated="$(sed -n "s/^version:[[:space:]]*[\"']\{0,1\}\([^\"'[:space:]#]*\).*/\1/p" "$context/config.yaml")"
+	# Evaluated by MSBuild, since the number may come from a props file.
+	if ! built="$(cd "$context" && dotnet msbuild "$project" -getProperty:Version)"; then
+		printf 'The version of %s could not be read: %s\n' "$project" "$built" >&2
+		failed=1
+	elif [ "$stated" != "${built%$'\r'}" ]; then
+		printf 'VERSION config.yaml says %s, %s says %s.\n' "$stated" "$project" "${built%$'\r'}" >&2
+		failed=1
+	else
+		printf 'Version %s in config.yaml and %s.\n' "$stated" "$project"
+	fi
+fi
+
+unwanted="$(cd "$root" && git ls-files -z -- "${folder:-.}" | tr '\0' '\n' \
+	| grep -Ei '(^|/)(CLAUDE\.md|\.claude|bin|obj)(/|$)|(^|/)appsettings[^/]*\.Development\.json$')"
+if [ -n "$unwanted" ]; then
+	printf 'COMMITTED %s\n' "$unwanted" >&2
+	failed=1
+fi
+
+[ "$failed" -eq 0 ] || exit 1
 
 [ "$publish" -eq 1 ] || exit 0
 
